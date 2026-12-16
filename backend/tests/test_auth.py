@@ -10,7 +10,7 @@ is written rather than the day somebody notices their words are wrong.
 
 import pytest
 
-from ll_textreader import auth
+from ll_textreader import auth, db
 from ll_textreader.config import settings
 from ll_textreader.main import app
 
@@ -200,3 +200,39 @@ def test_deleting_an_account_leaves_the_other_untouched(client, other):
     assert client.delete("/api/account").status_code == 204
     assert other.get(f"/api/lessons/{lesson}").status_code == 200
     assert other.get("/api/lessons").json() != []
+
+
+def test_tidying_collections_leaves_other_readers_alone(client, other):
+    """Moving a lesson out of a collection used to delete every reader's empty ones."""
+    mine = client.post("/api/lessons", json={"lang": "fr", "title": "a", "text": "Je lis."}).json()
+    with db.connect() as conn:
+        bob = conn.execute("SELECT id FROM user WHERE name = 'bob'").fetchone()[0]
+        conn.execute(
+            "INSERT INTO collection (user_id, lang, title) VALUES (?, 'fr', 'kept')", (bob,)
+        )
+    client.put(f"/api/lessons/{mine['id']}/collection", json={"name": ""})
+    with db.connect() as conn:
+        assert (
+            conn.execute("SELECT COUNT(*) FROM collection WHERE user_id = ?", (bob,)).fetchone()[0]
+            == 1
+        )
+
+
+def test_judging_a_word_cannot_point_at_someone_elses_lesson(client, other):
+    theirs = other.post("/api/lessons", json={"lang": "fr", "title": "b", "text": "Je lis."}).json()
+    client.put(
+        "/api/terms",
+        json={
+            "lang": "fr",
+            "lemma": "lire",
+            "pos": "VERB",
+            "status": 1,
+            "lesson_id": theirs["id"],
+            "page": 0,
+        },
+    )
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT COUNT(*) FROM exposure WHERE lesson_id = ?", (theirs["id"],)
+        ).fetchone()[0]
+    assert rows == 0

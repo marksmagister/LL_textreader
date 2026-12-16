@@ -7,9 +7,11 @@ import type { Me } from './api'
 const REASONS: Record<string, string> = {
   cancelled: 'Sign-in was cancelled.',
   expired: 'That took too long — try again.',
-  nocode: 'Google did not send anything back. Try again.',
+  nocode: 'Nothing came back from the sign-in. Try again.',
   google: 'Google would not complete the sign-in. Try again in a moment.',
   full: 'This server is full, so no new accounts can be made just now.',
+  authelia: 'Authelia would not complete the sign-in. Try again in a moment.',
+  noaccount: 'That login is not linked to a reader here, and it cannot make one.',
 }
 
 const NAMES: Record<string, string> = {
@@ -47,14 +49,24 @@ export default function SignIn({ me, error }: { me: Me; error?: string }) {
 
       {error && <p className="warn">{REASONS[error] ?? 'Something went wrong signing in.'}</p>}
 
+      {/* Authelia signs in to an account that already exists, so the cap and
+          the language picker below are not its business. */}
+      {me.authelia && (
+        <a className="button primary" href="/api/auth/authelia/start">
+          Sign in
+        </a>
+      )}
+
       {!me.google ? (
-        <p className="warn">
-          Google sign-in is not configured on this server, so there is no way in yet.
-        </p>
+        !me.authelia && (
+          <p className="warn">
+            No sign-in is configured on this server, so there is no way in yet.
+          </p>
+        )
       ) : full ? (
         <p className="warn">
-          This server has as many accounts as it is willing to hold. If you already have one,
-          you can still <a href="/api/auth/google/start">sign in</a>.
+          This server has as many accounts as it is willing to hold. If you already have one, you
+          can still <a href="/api/auth/google/start">sign in</a>.
         </p>
       ) : (
         <>

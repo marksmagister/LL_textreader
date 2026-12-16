@@ -30,6 +30,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export type Me = {
   user: { id: number; name: string; email: string | null; picture: string | null } | null
   google: boolean
+  authelia: boolean
   signup: boolean
   languages: string[]
 }

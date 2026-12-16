@@ -48,12 +48,15 @@ ADDED_COLUMNS = [
     ("user", "email", "TEXT"),
     ("user", "picture", "TEXT"),
     ("user", "lang", "TEXT NOT NULL DEFAULT 'fr'"),
+    # The Authelia identity linked to this reader, if any (0026).
+    ("user", "authelia_sub", "TEXT"),
 ]
 
 # Indexes over columns that ADDED_COLUMNS may have just created, so they cannot
 # live in schema.sql — that runs first, against a table which may not have them.
 ADDED_INDEXES = [
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_google ON user(google_sub)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_authelia ON user(authelia_sub)",
 ]
 
 

@@ -1,8 +1,7 @@
 """Who is reading: sessions, accounts, and the dependency every route hangs on.
 
-Identity comes from Google (`google.py`); what lives here is everything that stays
-true whoever issues it. Only the first half would change if a second sign-in
-method ever arrived.
+Identity comes from Google (`google.py`) or Authelia (`authelia.py`); what lives
+here is everything that stays true whoever issues it.
 
 The one rule worth restating from docs/decisions/0013: there is no fallback user.
 A route that forgets to depend on `current_user` gets no user at all rather than
@@ -128,6 +127,34 @@ def user_for_google(conn: sqlite3.Connection, sub: str) -> User | None:
         "SELECT id, name, email, picture FROM user WHERE google_sub = ?", (sub,)
     ).fetchone()
     return _row_to_user(row) if row else None
+
+
+def user_for_authelia(conn: sqlite3.Connection, sub: str) -> User | None:
+    row = conn.execute(
+        "SELECT id, name, email, picture FROM user WHERE authelia_sub = ?", (sub,)
+    ).fetchone()
+    return _row_to_user(row) if row else None
+
+
+def link_authelia(conn: sqlite3.Connection, sub: str, email: str | None) -> User | None:
+    """Bind an Authelia identity to the one reader with that email, once.
+
+    Only an unlinked reader can be claimed, and only when exactly one matches:
+    an email that fits nobody, or two people, is refused rather than guessed at.
+    Safe because the address comes from the maintainer's own identity provider,
+    not from whoever is signing in — see docs/decisions/0026.
+    """
+    if not email:
+        return None
+    rows = conn.execute(
+        "SELECT id, name, email, picture FROM user"
+        " WHERE email IS NOT NULL AND lower(email) = lower(?) AND authelia_sub IS NULL",
+        (email,),
+    ).fetchall()
+    if len(rows) != 1:
+        return None
+    conn.execute("UPDATE user SET authelia_sub = ? WHERE id = ?", (sub, rows[0]["id"]))
+    return _row_to_user(rows[0])
 
 
 def create_user(

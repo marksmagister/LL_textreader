@@ -246,6 +246,20 @@ One user, `bisinger.noah@gmail.com`, signed in, owning 21 lessons (18 French,
 Italian known inside the first day. Which is the answer to the open question
 0012 raised: a second language got read, not just built.
 
+## 16 December: Authelia is the door, Google is switched off
+
+The maintainer asked for his own Authelia login (`auth.noahbisinger.de`) in
+place of Google, landing in the account above, ahead of moving the reader to
+`language.noahbisinger.de`. Built as `decisions/0026`: Authelia links once by
+email to an existing reader and never creates one; Google stays in the code and
+is off because its `.env` values are empty. On the box this needs the Authelia
+client, four `.env` lines, the Google lines commented out, and a restart.
+
+A review the same day fixed two places where one reader could reach another's
+rows: tidying empty collections deleted *everyone's* empty collections, and
+judging a word accepted any lesson id, writing exposure rows against lessons
+that were not yours. Both have tests in `test_auth.py`.
+
 ## Hand-off, 5 September
 
 The box is the reader now, and it works. What is left, most urgent first.

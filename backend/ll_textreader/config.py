@@ -40,6 +40,16 @@ class Settings(BaseSettings):
     # Must match a redirect URI registered on the OAuth client, exactly.
     google_redirect_uri: str = ""
 
+    # The maintainer's own login (docs/decisions/0026). Authelia never creates an
+    # account: it signs in to the reader whose stored email matches the one
+    # Authelia vouches for, and remembers the link. Google stays in the code and
+    # is switched off by leaving its two values above empty.
+    authelia_url: str = ""  # the issuer, e.g. https://auth.noahbisinger.de
+    authelia_client_id: str = "ll-textreader"
+    authelia_client_secret: str = ""
+    # Must match a redirect URI on the Authelia client, exactly.
+    authelia_redirect_uri: str = ""
+
     # How long a session survives without being used. Touched on every request,
     # so this is idle time and not a hard cap: reading daily never signs you out,
     # and a forgotten tab on a borrowed laptop expires on its own.
@@ -57,6 +67,12 @@ class Settings(BaseSettings):
     @property
     def google_configured(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def authelia_configured(self) -> bool:
+        return bool(
+            self.authelia_url and self.authelia_client_secret and self.authelia_redirect_uri
+        )
 
 
 settings = Settings()
