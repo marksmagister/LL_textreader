@@ -162,3 +162,20 @@ def test_me_says_which_doors_are_open(env, idp, monkeypatch):
 
 def test_unconfigured_authelia_is_a_503(env):
     assert env.get("/api/auth/authelia/start", follow_redirects=False).status_code == 503
+
+
+def test_a_linked_reader_cannot_be_claimed_by_another_subject(env, idp):
+    answer, _ = idp
+    sign_in(env, "alice", "sub-alice")
+    env.cookies.clear()
+    _round_trip(env)
+    env.cookies.clear()
+    answer["id_token"]["sub"] = answer["userinfo"]["sub"] = "uuid-intruder"
+    _, back = _round_trip(env)
+    assert back.headers["location"] == "/?error=noaccount"
+    assert _users()[0]["authelia_sub"] == "uuid-noah"
+
+
+def test_plain_http_is_not_configured(env, idp, monkeypatch):
+    monkeypatch.setattr(settings, "authelia_url", "http://auth.example.org")
+    assert env.get("/api/auth/authelia/start", follow_redirects=False).status_code == 503

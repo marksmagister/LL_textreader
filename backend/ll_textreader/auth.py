@@ -153,8 +153,12 @@ def link_authelia(conn: sqlite3.Connection, sub: str, email: str | None) -> User
     ).fetchall()
     if len(rows) != 1:
         return None
-    conn.execute("UPDATE user SET authelia_sub = ? WHERE id = ?", (sub, rows[0]["id"]))
-    return _row_to_user(rows[0])
+    # The check repeated in the write, so two logins racing cannot both link.
+    cur = conn.execute(
+        "UPDATE user SET authelia_sub = ? WHERE id = ? AND authelia_sub IS NULL",
+        (sub, rows[0]["id"]),
+    )
+    return _row_to_user(rows[0]) if cur.rowcount == 1 else None
 
 
 def create_user(

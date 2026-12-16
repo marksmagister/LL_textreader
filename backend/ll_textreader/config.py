@@ -70,8 +70,12 @@ class Settings(BaseSettings):
 
     @property
     def authelia_configured(self) -> bool:
+        # https only: the ID token's signature is not checked because it arrives
+        # over TLS from this URL (authelia.py), so plain http would void that.
         return bool(
-            self.authelia_url and self.authelia_client_secret and self.authelia_redirect_uri
+            self.authelia_url.startswith("https://")
+            and self.authelia_client_secret
+            and self.authelia_redirect_uri
         )
 
 

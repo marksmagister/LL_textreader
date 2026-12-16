@@ -53,7 +53,7 @@ export default function SignIn({ me, error }: { me: Me; error?: string }) {
           the language picker below are not its business. */}
       {me.authelia && (
         <a className="button primary" href="/api/auth/authelia/start">
-          Sign in
+          Sign in with Authelia
         </a>
       )}
 
