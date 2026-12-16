@@ -1,6 +1,6 @@
 # The API
 
-Twenty-five endpoints. Everything the frontend does goes through one of them, and
+Twenty-seven endpoints. Everything the frontend does goes through one of them, and
 FastAPI serves the live schema at `/docs` if you'd rather read it there.
 
 **Every route below needs a session except three**, and the three are listed first:
@@ -12,9 +12,11 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | | | |
 |---|---|---|
 | `GET` | `/api/health` | version and configured languages — **open** |
-| `GET` | `/api/auth/me` | who is signed in, or `null`; also whether signup is open |
+| `GET` | `/api/auth/me` | who is signed in, or `null`; also whether signup is open, and which doors (`google`, `authelia`) are configured |
 | `GET` | `/api/auth/google/start` | begin sign-in; `?lang=` is what they will learn |
 | `GET` | `/api/auth/google/callback` | Google returns here; sets the session cookie |
+| `GET` | `/api/auth/authelia/start` | begin sign-in with Authelia; never makes an account (`decisions/0026`) |
+| `GET` | `/api/auth/authelia/callback` | Authelia returns here; links by email once, then by subject |
 | `POST` | `/api/auth/logout` | delete the session, server-side |
 | `GET` | `/api/account/export` | a zip: every text you imported, plus the lexicon as JSON |
 | `DELETE` | `/api/account` | delete the account and every row belonging to it |
@@ -51,7 +53,8 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
   query; a route that forgets fails to import rather than serving user 1's words.
 - **Asking for someone else's lesson is a 404, not a 403.** Whether a lesson exists is
   itself somebody else's business.
-- **The door is Google, and the shared password is gone.** There is no basic auth and
+- **The doors are Authelia and Google**, each on only when its `.env` values are set;
+  Google is off on the box (`decisions/0026`). **The shared password is gone.** There is no basic auth and
   no `LL_TEXTREADER_PASSWORD`.
 - **Expensive actions are rate-limited per account, per hour** — import, URL fetch,
   translation, reports, term updates, page turns — and an account holds at most 500

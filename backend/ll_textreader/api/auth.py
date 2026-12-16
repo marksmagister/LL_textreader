@@ -1,23 +1,28 @@
 """Signing in and out.
 
-Four endpoints, and the only ones in the app that work without a session.
+Six endpoints, and the only ones in the app that work without a session. Two
+doors, Google and Authelia, built the same way: /start sets a short cookie and
+sends the browser off, /callback checks it and opens a session.
 """
 
 import secrets
+import sqlite3
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-from .. import google
+from .. import authelia, google, oidc
 from ..auth import (
     COOKIE,
     CurrentUser,
     User,
     close_session,
     create_user,
+    link_authelia,
     open_session,
     optional_user,
     room_for_another,
+    user_for_authelia,
     user_for_google,
 )
 from ..config import settings
@@ -63,6 +68,7 @@ def me(request: Request) -> dict:
         if user is None
         else {"id": user.id, "name": user.name, "email": user.email, "picture": user.picture},
         "google": settings.google_configured,
+        "authelia": settings.authelia_configured,
         "signup": space,
         "languages": settings.language_list,
     }
@@ -77,7 +83,7 @@ def start(lang: str = "fr") -> RedirectResponse:
         raise HTTPException(400, f"not a language this server has: {lang!r}")
 
     state = secrets.token_urlsafe(24)
-    verifier = google.make_verifier()
+    verifier = oidc.make_verifier()
     response = RedirectResponse(google.authorize_url(state, verifier), status_code=302)
     _set_cookie(response, FLOW, f"{state}:{verifier}:{lang}", FLOW_SECONDS)
     return response
@@ -95,13 +101,8 @@ def _fail(message: str) -> RedirectResponse:
     return response
 
 
-@router.get("/google/callback")
-def callback(request: Request, code: str = "", state: str = "", error: str = ""):
-    """Google sends the reader back here."""
-    if error:
-        # They pressed cancel on the consent screen. Not a fault.
-        return _fail("cancelled")
-
+def _check_flow(request: Request, state: str) -> tuple[str, str] | None:
+    """The PKCE verifier and language from our cookie, if it matches `state`."""
     flow = request.cookies.get(FLOW, "")
     expected, _, rest = flow.partition(":")
     verifier, _, lang = rest.partition(":")
@@ -110,13 +111,34 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if not expected or not state or state != expected:
         # Either the cookie expired while they sat on the consent screen, or
         # somebody else built this URL and handed it to them.
+        return None
+    return verifier, lang
+
+
+def _signed_in(user_id: int, conn: sqlite3.Connection) -> RedirectResponse:
+    token = open_session(conn, user_id)
+    response = RedirectResponse("/", status_code=302)
+    _set_cookie(response, COOKIE, token, settings.session_days * 86400)
+    response.delete_cookie(FLOW, path="/")
+    return response
+
+
+@router.get("/google/callback")
+def callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Google sends the reader back here."""
+    if error:
+        # They pressed cancel on the consent screen. Not a fault.
+        return _fail("cancelled")
+    flow = _check_flow(request, state)
+    if flow is None:
         return _fail("expired")
+    verifier, lang = flow
     if not code:
         return _fail("nocode")
 
     try:
         identity = google.exchange(code, verifier)
-    except google.GoogleError:
+    except oidc.SignInError:
         return _fail("google")
 
     with connect() as conn:
@@ -137,12 +159,44 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
             )
             # Nobody should meet an empty library on their first visit.
             give_starters(conn, user.id, lang or "fr")
-        token = open_session(conn, user.id)
+        return _signed_in(user.id, conn)
 
-    response = RedirectResponse("/", status_code=302)
-    _set_cookie(response, COOKIE, token, settings.session_days * 86400)
-    response.delete_cookie(FLOW, path="/")
+
+@router.get("/authelia/start")
+def authelia_start() -> RedirectResponse:
+    """Send the browser to Authelia. No language: this door never makes an account."""
+    if not settings.authelia_configured:
+        raise HTTPException(503, "authelia sign-in is not configured on this server")
+    state = secrets.token_urlsafe(24)
+    verifier = oidc.make_verifier()
+    response = RedirectResponse(authelia.authorize_url(state, verifier), status_code=302)
+    _set_cookie(response, FLOW, f"{state}:{verifier}:", FLOW_SECONDS)
     return response
+
+
+@router.get("/authelia/callback")
+def authelia_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Authelia sends the reader back here. Signs in to an existing reader only."""
+    if error:
+        return _fail("cancelled")
+    flow = _check_flow(request, state)
+    if flow is None:
+        return _fail("expired")
+    if not code:
+        return _fail("nocode")
+
+    try:
+        identity = authelia.exchange(code, flow[0])
+    except oidc.SignInError:
+        return _fail("authelia")
+
+    with connect() as conn:
+        user = user_for_authelia(conn, identity.sub) or link_authelia(
+            conn, identity.sub, identity.email
+        )
+        if user is None:
+            return _fail("noaccount")
+        return _signed_in(user.id, conn)
 
 
 @router.post("/logout", status_code=204)

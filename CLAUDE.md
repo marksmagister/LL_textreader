@@ -113,7 +113,9 @@ backend/ll_textreader/
   schema.sql     the source of truth for the schema
   models.py      pydantic types shared with the API, and state_for()
   auth.py        sessions, the current_user dependency, the account cap
-  google.py      the OAuth exchange — the only thing that talks to Google
+  oidc.py        what both sign-ins share: PKCE, the ID token, the token request
+  google.py      the Google exchange — off on the box, kept (decisions/0026)
+  authelia.py    the Authelia exchange — the maintainer's login; links, never creates
   limits.py      what one account may cost: rates per hour, absolute caps
   dictionary.py  load a kaikki extract; look a lemma up
   translate.py   sentence translation (optional extra)
@@ -160,7 +162,8 @@ data/            gitignored: the sqlite db, downloaded models, imported texts
   models carry their own licences — `scripts/` downloads them into `data/` at setup time.
   This keeps the repo's licence story simple. See `NOTICE`.
 - **One instance, many readers, and every reader is alone in it.** Sign in with Google
-  (`decisions/0022`). The Google project stays in *Testing*, so the people who can sign
+  (`decisions/0022`), switched off for now in favour of the maintainer's Authelia
+  (`decisions/0026`). The Google project stays in *Testing*, so the people who can sign
   in are the ones on its test-user list — that list is the invite system, and it is why
   there is no invite table here. What has *not* changed is the isolation:
   `user_id` is part of the key on everything a reader owns, and there is no ambient

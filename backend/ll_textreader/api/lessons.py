@@ -322,9 +322,11 @@ def set_collection(
                 (cid, nxt, lesson_id),
             )
         # A collection nobody is in should not linger in the suggestions.
+        # Only this reader's: an unscoped DELETE here reached into everyone's.
         conn.execute(
-            "DELETE FROM collection WHERE id NOT IN"
-            " (SELECT collection_id FROM lesson WHERE collection_id IS NOT NULL)"
+            "DELETE FROM collection WHERE user_id = ? AND id NOT IN"
+            " (SELECT collection_id FROM lesson WHERE collection_id IS NOT NULL)",
+            (user.id,),
         )
         row = _lesson_row(conn, user.id, lesson_id)
     return LessonSummary(**{k: row[k] for k in DB_FIELDS})

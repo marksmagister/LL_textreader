@@ -14,12 +14,17 @@ PRAGMA foreign_keys = ON;
 -- lexicon. The address is kept for display, and so that a second sign-in method
 -- could be added later without asking every account for one.
 --
+-- That second method is Authelia (docs/decisions/0026). `authelia_sub` is its
+-- key; the address is used exactly once, to find the reader an Authelia identity
+-- belongs to, and only because Authelia's addresses are set by the maintainer.
+--
 -- They are nullable only because a database written before accounts has a row
 -- with none of them. Nothing creates such a row any more.
 CREATE TABLE IF NOT EXISTS user (
     id          INTEGER PRIMARY KEY,
     name        TEXT NOT NULL,
     google_sub  TEXT,
+    authelia_sub TEXT,
     email       TEXT,
     picture     TEXT,
     -- The language they are learning, chosen when they sign up. It decides

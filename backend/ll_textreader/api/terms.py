@@ -47,7 +47,15 @@ def set_term(req: TermUpdate, user: User = CurrentUser) -> dict[str, str | int |
                 """,
                 (user.id, req.lang, req.lemma, req.pos, req.surface.casefold()),
             )
-        if req.lesson_id is not None and req.page is not None:
+        # The lesson id comes from the request, so it is only used if it is yours;
+        # otherwise this would write rows that point at another reader's lesson.
+        owned = (
+            req.lesson_id is not None
+            and conn.execute(
+                "SELECT 1 FROM lesson WHERE id = ? AND user_id = ?", (req.lesson_id, user.id)
+            ).fetchone()
+        )
+        if owned and req.page is not None:
             # You met it here — that is why you are judging it. Crediting this
             # page again when you turn it would count one encounter as two.
             conn.execute(
