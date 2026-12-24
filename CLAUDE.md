@@ -147,6 +147,7 @@ data/            gitignored: the sqlite db, downloaded models, imported texts
   `lang`, `pipeline_id` and `analyse(text) -> list[AnalysedToken]` — and adding the
   code to `LL_TEXTREADER_LANGUAGES`. No other file should learn it exists; the menu
   is built from `/api/health`, and its display name is one entry in `i18n.ts`.
+  A spaCy adapter puts `@on_parser_thread` on `analyse`, or memory grows with use.
 - **Measure a new language before trusting it.** Sixteen forms with the features
   they actually are, run before any display code, and kept as a floor in the tests.
   Every language so far has been broken in a way nobody predicted — see

@@ -15,6 +15,7 @@ text and pressing Tab, which is the ratio `docs/status.md` keeps noting.
 from functools import cached_property
 
 from ...models import AnalysedToken
+from . import on_parser_thread
 
 MODEL = "ru_core_news_md"
 
@@ -140,6 +141,7 @@ class RussianAdapter:
         self._yo_cache[word] = got
         return got
 
+    @on_parser_thread
     def analyse(self, text: str) -> list[AnalysedToken]:
         doc = self._nlp(text)
         sent_of = {}

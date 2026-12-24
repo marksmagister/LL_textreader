@@ -6,6 +6,7 @@ Runs at import, never at render (CLAUDE.md rule 1).
 from functools import cached_property
 
 from ...models import AnalysedToken
+from . import on_parser_thread
 
 # _md, not _lg: the difference between them is static word vectors, which nothing
 # here uses. Lemmas and POS tags are the same and it is 45MB instead of 545MB.
@@ -112,6 +113,7 @@ class FrenchAdapter:
         self._alone_cache[word] = got
         return got
 
+    @on_parser_thread
     def analyse(self, text: str) -> list[AnalysedToken]:
         doc = self._nlp(text)
         # The first *word* of each sentence, not the first token: French dialogue
