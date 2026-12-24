@@ -11,6 +11,8 @@ reading the French.
 import sqlite3
 from functools import cached_property
 
+from .nlp.languages import with_model
+
 # One entry per (source, target) pair; the model is downloaded on first use,
 # ~300MB each, and cached after that.
 #
@@ -54,7 +56,9 @@ class Translator:
     def translate(self, sentences: list[str]) -> list[str]:
         if not sentences:
             return []
-        tokenizer, model = self._model
+        return with_model(self, "_model", lambda loaded: self._run(*loaded, sentences))
+
+    def _run(self, tokenizer, model, sentences: list[str]) -> list[str]:
         out: list[str] = []
         for i in range(0, len(sentences), BATCH):
             batch = tokenizer(

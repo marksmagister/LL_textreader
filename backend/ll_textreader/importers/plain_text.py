@@ -140,7 +140,7 @@ def reprocess(conn: sqlite3.Connection, lesson_id: int, force: bool = False) -> 
 def stale(conn: sqlite3.Connection) -> list[int]:
     """Lessons whose token stream a model or rule change has left behind."""
     out = []
-    for row in conn.execute("SELECT id, lang, pipeline_id FROM lesson ORDER BY id"):
+    for row in conn.execute("SELECT id, lang, pipeline_id FROM lesson ORDER BY lang, id"):
         try:
             if row["pipeline_id"] != get_adapter(row["lang"]).pipeline_id:
                 out.append(row["id"])

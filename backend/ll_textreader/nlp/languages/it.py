@@ -12,6 +12,7 @@ form, which is the honest answer; the rest is what the `o` override is for.
 """
 
 from functools import cached_property
+from importlib.metadata import version
 
 from ...models import AnalysedToken
 from . import on_parser_thread
@@ -30,7 +31,7 @@ class ItalianAdapter:
 
     @property
     def pipeline_id(self) -> str:
-        return f"spacy/{MODEL}@{self._nlp.meta['version']}"
+        return f"spacy/{MODEL}@{version(MODEL)}"
 
     @on_parser_thread
     def analyse(self, text: str) -> list[AnalysedToken]:
