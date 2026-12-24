@@ -26,6 +26,9 @@ uv sync --extra nlp --extra translate --no-dev
 # once, and adding a language without noticing would have removed its model on
 # the next deploy and left the box answering 503 for it.
 ./scripts/setup-models.sh
+# Converts once; a pair that is already there is skipped. Not fatal: the reader
+# works without translation.
+./scripts/setup-translation.sh || echo "note: translation models not converted"
 
 npm --prefix frontend ci
 npm --prefix frontend run build

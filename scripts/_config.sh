@@ -27,6 +27,13 @@ configured_db() {
   echo "${LL_TEXTREADER_DB_PATH:-${from_env:-data/ll_textreader.db}}"
 }
 
+# Where downloaded and converted models live.
+configured_data_dir() {
+  local from_env=""
+  [ -f .env ] && from_env=$(sed -n 's/^LL_TEXTREADER_DATA_DIR=//p' .env | tail -1 | tr -d '"'"'"'')
+  echo "${LL_TEXTREADER_DATA_DIR:-${from_env:-data}}"
+}
+
 # One number out of the database: db_scalar <db> <sql> [params...]
 #
 # Two things it must do, both learned the hard way. It **never creates** the

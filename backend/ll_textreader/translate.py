@@ -2,23 +2,21 @@
 
 A dedicated translation model, not an LLM: smaller, faster, deterministic,
 offline, and better at this one job. See `docs/decisions/0007-sentence-translation.md`.
+The models are OPUS-MT, run by CTranslate2 rather than torch (`decisions/0027`).
 
-Optional. Without `uv sync --extra translate` the reader simply never offers it,
-which is the right default anyway — a translation always on hand means you stop
-reading the French.
+Optional. Without `uv sync --extra translate` and `scripts/setup-translation.sh`
+the reader simply says it has no translator, which is the right default anyway — a
+translation always on hand means you stop reading the French.
 """
 
 import sqlite3
 from functools import cached_property
 
-# One entry per (source, target) pair; the model is downloaded on first use,
-# ~300MB each, and cached after that.
-#
-# All three names were confirmed to resolve on Hugging Face on 4 September 2026,
-# which settles the caveat added when they were written: the session that added
-# the Russian and Italian pairs had no network to Hugging Face and said so. They
-# were right. If one ever stops resolving the failure is a download error on
-# first press, and the fix is the name here.
+from .config import settings
+from .nlp.languages import with_model
+
+# What each pair was converted from, stored with every translation.
+# scripts/setup-translation.sh converts these into data_dir/translation/.
 MODELS = {
     ("fr", "en"): "Helsinki-NLP/opus-mt-fr-en",
     ("ru", "en"): "Helsinki-NLP/opus-mt-ru-en",
@@ -27,10 +25,12 @@ MODELS = {
 
 # Marian is small; batching is what makes a page fast rather than a sentence at a time.
 BATCH = 16
+# What these models can attend to, in subword pieces.
+MAX_PIECES = 512
 
 
 class Unavailable(Exception):
-    """No translator for this pair, or the optional dependencies aren't installed."""
+    """No translator for this pair, or it isn't installed."""
 
 
 class Translator:
@@ -40,33 +40,35 @@ class Translator:
 
     @cached_property
     def _model(self):
-        # The model directly, not transformers' `pipeline`: the "translation"
-        # task was removed in transformers 5, and generate() is the stable API.
         try:
-            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+            import ctranslate2
+            import sentencepiece
         except ImportError as exc:
             raise Unavailable("uv sync --extra translate") from exc
+        path = settings.data_dir / "translation" / f"{self.source}-{self.target}"
+        if not (path / "model.bin").exists():
+            raise Unavailable(f"./scripts/setup-translation.sh {self.source}")
         return (
-            AutoTokenizer.from_pretrained(self.name),
-            AutoModelForSeq2SeqLM.from_pretrained(self.name),
+            ctranslate2.Translator(str(path), device="cpu"),
+            sentencepiece.SentencePieceProcessor(model_file=str(path / "source.spm")),
+            sentencepiece.SentencePieceProcessor(model_file=str(path / "target.spm")),
         )
 
     def translate(self, sentences: list[str]) -> list[str]:
         if not sentences:
             return []
-        tokenizer, model = self._model
-        out: list[str] = []
-        for i in range(0, len(sentences), BATCH):
-            batch = tokenizer(
-                sentences[i : i + BATCH],
-                return_tensors="pt",
-                padding=True,
-                truncation=True,
-                max_length=512,
-            )
-            generated = model.generate(**batch, max_new_tokens=512)
-            out += tokenizer.batch_decode(generated, skip_special_tokens=True)
-        return out
+        return with_model(self, "_model", lambda loaded: self._run(*loaded, sentences))
+
+    def _run(self, model, source, target, sentences: list[str]) -> list[str]:
+        pieces = [
+            # Marian expects the end marker, and keeps it when a sentence is cut short
+            source.encode(sentence, out_type=str)[: MAX_PIECES - 1] + ["</s>"]
+            for sentence in sentences
+        ]
+        results = model.translate_batch(
+            pieces, max_batch_size=BATCH, beam_size=4, max_decoding_length=MAX_PIECES
+        )
+        return [target.decode(r.hypotheses[0]) for r in results]
 
 
 _cache: dict[tuple[str, str], Translator] = {}

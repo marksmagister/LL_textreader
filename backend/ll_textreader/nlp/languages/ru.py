@@ -13,6 +13,7 @@ text and pressing Tab, which is the ratio `docs/status.md` keeps noting.
 """
 
 from functools import cached_property
+from importlib.metadata import version
 
 from ...models import AnalysedToken
 from . import on_parser_thread
@@ -124,7 +125,7 @@ class RussianAdapter:
 
     @property
     def pipeline_id(self) -> str:
-        return f"spacy/{MODEL}@{self._nlp.meta['version']}+rules{RULES}"
+        return f"spacy/{MODEL}@{version(MODEL)}+rules{RULES}"
 
     def _without_yo(self, word: str) -> tuple[str, str, str] | None:
         """Read the word again with ё spelled е. A verb reading here beats a

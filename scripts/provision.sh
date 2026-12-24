@@ -106,6 +106,7 @@ as_llt "cd $app && ~/.local/bin/uv sync --extra nlp --extra translate --no-dev"
 # the way naming `fr` here twice did.
 as_llt "cd $app && ./scripts/setup-models.sh"
 as_llt "cd $app && ./scripts/setup-dictionary.sh"
+as_llt "cd $app && PATH=\$HOME/.local/bin:\$PATH ./scripts/setup-translation.sh"
 
 step "Frontend"
 # The font is optional and the CSS falls back to Georgia, but it has to be in

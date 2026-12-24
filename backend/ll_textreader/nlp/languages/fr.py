@@ -4,6 +4,7 @@ Runs at import, never at render (CLAUDE.md rule 1).
 """
 
 from functools import cached_property
+from importlib.metadata import version
 
 from ...models import AnalysedToken
 from . import on_parser_thread
@@ -95,7 +96,7 @@ class FrenchAdapter:
 
     @property
     def pipeline_id(self) -> str:
-        return f"spacy/{MODEL}@{self._nlp.meta['version']}+rules{RULES}"
+        return f"spacy/{MODEL}@{version(MODEL)}+rules{RULES}"
 
     def _alone(self, word: str) -> tuple[str, str] | None:
         """Read one lowercase word out of context. A verb reading here beats
