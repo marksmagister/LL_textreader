@@ -1,17 +1,17 @@
 # 0027 — Where translation runs
 
-**Status: open. The maintainer chooses. Nothing about translation has changed yet.**
+**Decided 24 December 2026: the same models on CTranslate2.** Built the same day.
 Asked 24 December 2026: is there a better way to host it, for example through Claude,
 and is prompt injection a worry?
 
 Only page translation is in question. Looking up a word uses the Wiktionary data on
 the box and never calls a translator.
 
-**Recommendation: keep the same OPUS-MT models and run them with CTranslate2.** Free,
+**Recommended and chosen: keep the same OPUS-MT models and run them with CTranslate2.** Free,
 private, nothing to sign up for, and the memory problem goes away. If the English is
 not good enough, the next step is the Claude API, not the subscription.
 
-| | now (torch) | CTranslate2 | free translation API | Claude API (Haiku 5.5) | Claude subscription (`claude -p`) |
+| | before (torch) | CTranslate2 | free translation API | Claude API (Haiku 5.5) | Claude subscription (`claude -p`) |
 |---|---|---|---|---|---|
 | quality, FR/IT/RU (judgement, not measured) | fair; weakest on idiom | same | good | best | best |
 | memory on the box | about 1.1GB | about 200MB | none | none | a CLI process per page, not measured |
@@ -53,11 +53,15 @@ Imported pages are strangers' text, so assume one contains instructions.
   `--strict-mcp-config`, no session saved, its own empty HOME and a user that cannot
   read the app's files, as the WhatsApp watcher already runs it.
 
-## Not measured
+## What was checked
 
-The real models could not be downloaded where this was tested. Memory and speed
-for both engines come from random weights of the same size. CTranslate2 needs the
-models converted once, which needs torch on some machine.
+On random weights, the new engine gets the same input pieces and, decoding
+greedily, writes the same tokens as the old one. In the app, translating peaked
+about 300MB resident where torch needed 1.1GB. The real models could not be
+downloaded where this was built, so their output and speed are unchecked.
+
+Converting needs torch once; `scripts/setup-translation.sh` puts it in a
+throwaway environment and removes it. The beam is 4.
 
 Sources, read 24 December 2026:
 [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing),

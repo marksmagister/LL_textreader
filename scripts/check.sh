@@ -20,7 +20,7 @@ for lang in $langs; do
     && say y "$lang model" \
     || say n "$lang model" "./scripts/setup-models.sh $lang  (uv sync prunes it)"
 done
-uv run python -c "import transformers" 2>/dev/null \
+uv run python -c "import ctranslate2" 2>/dev/null \
   && say y "translation extra" || echo "  · translation not installed (optional: uv sync --extra translate)"
 [ -d frontend/node_modules ] && say y "node modules" || say n "node modules" "npm install --prefix frontend"
 

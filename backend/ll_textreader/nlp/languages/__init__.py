@@ -7,27 +7,12 @@ else in the codebase should need to learn that it exists.
 import ctypes
 import gc
 import importlib
-import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from typing import Any, Protocol
 
 from ...models import AnalysedToken
-
-# thinc, under spaCy, imports torch if it can, and none of the models here use it.
-# That was 430 MB resident before a word had been read. Hide torch for this one
-# import; translate.py still gets the real one when somebody asks for English.
-# Done when this module is imported, at startup, so no request can be importing
-# torch at the same moment.
-if "torch" not in sys.modules:
-    sys.modules["torch"] = None
-    try:
-        import spacy  # noqa: F401
-    except ImportError:  # the nlp extra isn't installed
-        pass
-    finally:
-        del sys.modules["torch"]
 
 # One thread does all the model work. Requests arrive on any of forty, glibc keeps
 # a separate pool of freed memory for each thread that has allocated, and every one

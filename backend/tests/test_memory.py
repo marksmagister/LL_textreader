@@ -1,23 +1,9 @@
-"""What made the process big: torch for nothing, and every word ever parsed."""
-
-import subprocess
-import sys
-from pathlib import Path
+"""What made the process big: every word ever parsed, and every model at once."""
 
 import pytest
 
 from ll_textreader.nlp.languages import get_adapter, with_model
 from ll_textreader.translate import Translator
-
-
-def test_loading_a_language_does_not_load_torch():
-    pytest.importorskip("fr_core_news_md", reason="run scripts/setup-models.sh fr")
-    # a fresh process: this one may have torch loaded by another test
-    code = (
-        "import sys; from ll_textreader.nlp.languages import get_adapter;"
-        "get_adapter('fr').analyse('Il marchait.'); sys.exit('torch' in sys.modules)"
-    )
-    subprocess.run([sys.executable, "-c", code], check=True, cwd=Path(__file__).parents[1])
 
 
 @pytest.mark.parametrize("lang", ["fr", "ru", "it"])

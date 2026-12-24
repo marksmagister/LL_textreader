@@ -53,14 +53,14 @@ Working and verified against real text, in the browser:
 Memory, measured 24 December 2026: there was no runaway leak, but three things
 made the process far bigger than it needed to be — spaCy's `thinc` importing torch
 (430MB, unused), glibc keeping finished parses, and spaCy keeping every new word.
-All three are fixed in `nlp/languages/__init__.py`. About 470MB with one language
+All three were fixed (torch is now gone altogether). About 470MB with one language
 read, 1GB with all three, and 1.1–1.35GB under hundreds of imports (was 1.96GB).
-Since then only one model is kept in memory, parser or translator, so parsing
-stays about 470MB however many languages are read. On the box before that, French
-with translation filled the 900MB + 300MB cap and a second language crashed the
-app. Measured here with a random-weight stand-in for the translator: about 1.1GB
-with translation, which fits, not by much. Where translation should run is open:
-`decisions/0027`.
+Since then only one model is kept in memory, parser or translator, and
+translation runs on CTranslate2 instead of torch (`decisions/0027`). Under 500MB
+measured here, parsing or translating, with random weights standing in for the
+translation models. On the box this needs `uv sync` and then
+`scripts/setup-translation.sh`; `deploy.sh` does both. Not yet tried with the
+real models.
 
 Numbers worth knowing: a 12,000-word chapter imports in 1.3s. Opening a page costs
 more the longer the lesson is, because the page boundaries are re-derived from every
