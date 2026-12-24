@@ -50,6 +50,15 @@ Working and verified against real text, in the browser:
 - `--dry-run`-able reprocessing for stale token streams (rule 6)
 - 325 tests (285 backend, 40 frontend), ruff and tsc clean
 
+Memory, measured 24 December 2026: there was no runaway leak, but three things
+made the process far bigger than it needed to be — spaCy's `thinc` importing torch
+(430MB, unused), glibc keeping finished parses, and spaCy keeping every new word.
+All three are fixed in `nlp/languages/__init__.py`. About 470MB with one language
+read, 1GB with all three, and 1.1–1.35GB under hundreds of imports (was 1.96GB).
+Translation is extra and was not measured with the real models: torch alone is
+about 430MB, plus some 300MB per language translated. A CPU-only torch wheel
+would likely shrink that; untested.
+
 Numbers worth knowing: a 12,000-word chapter imports in 1.3s. Opening a page costs
 more the longer the lesson is, because the page boundaries are re-derived from every
 token each time: 5ms on a 2,000-word article, 10ms at 20,000, 31ms on a 100,000-word

@@ -14,6 +14,7 @@ form, which is the honest answer; the rest is what the `o` override is for.
 from functools import cached_property
 
 from ...models import AnalysedToken
+from . import on_parser_thread
 
 MODEL = "it_core_news_md"
 
@@ -31,6 +32,7 @@ class ItalianAdapter:
     def pipeline_id(self) -> str:
         return f"spacy/{MODEL}@{self._nlp.meta['version']}"
 
+    @on_parser_thread
     def analyse(self, text: str) -> list[AnalysedToken]:
         doc = self._nlp(text)
         sent_of = {}
