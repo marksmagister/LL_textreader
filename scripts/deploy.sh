@@ -27,8 +27,8 @@ uv sync --extra nlp --extra translate --no-dev
 # the next deploy and left the box answering 503 for it.
 ./scripts/setup-models.sh
 # Converts once; a pair that is already there is skipped. Not fatal: the reader
-# works without translation.
-./scripts/setup-translation.sh || echo "note: translation models not converted"
+# works without translation, and the end of this script says what is missing.
+./scripts/setup-translation.sh || true
 
 npm --prefix frontend ci
 npm --prefix frontend run build
@@ -49,4 +49,11 @@ curl -fsS -o /dev/null localhost:8000/api/health && echo "up" || {
 for lang in $(configured_langs); do
   n=$(glosses "$(configured_db)" "$lang")
   [ "$n" -gt 0 ] || echo "note: no $lang dictionary — ./scripts/setup-dictionary.sh $lang"
+done
+
+# Said last so that it is what you see, not a line lost above the frontend build.
+for lang in $(configured_langs); do
+  case "$lang" in fr|ru|it) ;; *) continue ;; esac
+  [ -f "$(configured_data_dir)/translation/$lang-en/model.bin" ] ||
+    echo "WARNING: no $lang translation — ./scripts/setup-translation.sh $lang" >&2
 done

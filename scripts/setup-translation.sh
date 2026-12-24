@@ -37,20 +37,47 @@ trap 'rm -rf -- "${tmp:?}"' EXIT
 export HF_HOME="$tmp/hf"
 uv venv -q --python 3.12 "$tmp/venv"
 # CPU torch: the default wheel brings gigabytes of GPU libraries.
+# transformers is pinned because the script below borrows a helper from it.
 uv pip install -q --no-cache --python "$tmp/venv/bin/python" --torch-backend cpu \
-  torch transformers sentencepiece ctranslate2
+  torch transformers==5.16.1 sentencepiece ctranslate2
 
 mkdir -p "$out"
+failed=""
 for lang in $todo; do
   echo "$lang: fetching and converting…"
-  "$tmp/venv/bin/python" - "Helsinki-NLP/opus-mt-$lang-en" "$tmp/$lang-en" <<'PY'
+  if "$tmp/venv/bin/python" - "Helsinki-NLP/opus-mt-$lang-en" "$tmp/$lang-en" <<'PY'
 import sys
 
 from ctranslate2.converters import TransformersConverter
+from huggingface_hub import HfApi
+from transformers.safetensors_conversion import previous_pr
 
-converter = TransformersConverter(sys.argv[1], copy_files=["source.spm", "target.spm"])
-converter.convert(sys.argv[2], quantization="int8")
+name, out = sys.argv[1:]
+# Some of these repositories have only an old pytorch_model.bin on main, which
+# torch refuses to load. Hugging Face's own bot offers the same weights as
+# safetensors in a pull request; transformers uses it for the same reason.
+# Only the bot's: anyone can open a pull request.
+revision = None
+api = HfApi()
+if not api.file_exists(name, "model.safetensors"):
+    pr = previous_pr(api, name, "Adding `safetensors` variant of this model", token=None)
+    if pr is not None and pr.author == "SFconvertbot":
+        revision = pr.git_reference
+
+converter = TransformersConverter(
+    name, revision=revision, copy_files=["source.spm", "target.spm"]
+)
+converter.convert(out, quantization="int8")
 PY
-  rm -rf -- "${out:?}/${lang:?}-en"
-  mv "$tmp/$lang-en" "$out/$lang-en"
+  then
+    rm -rf -- "${out:?}/${lang:?}-en"
+    mv "$tmp/$lang-en" "$out/$lang-en"
+  else
+    failed="$failed $lang"
+  fi
 done
+
+if [ -n "$failed" ]; then
+  echo "translation models NOT converted:$failed" >&2
+  exit 1
+fi
