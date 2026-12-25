@@ -17,7 +17,7 @@
 configured_langs() {
   local from_env=""
   [ -f .env ] && from_env=$(sed -n 's/^LL_TEXTREADER_LANGUAGES=//p' .env | tail -1 | tr -d '"'"'"'')
-  echo "${LL_TEXTREADER_LANGUAGES:-${from_env:-fr,ru,it}}" | tr ',' ' '
+  echo "${LL_TEXTREADER_LANGUAGES:-${from_env:-fr,ru,it,ar}}" | tr ',' ' '
 }
 
 # Where the database is.

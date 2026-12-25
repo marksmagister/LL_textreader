@@ -340,6 +340,7 @@ export default function Reader({
         </button>
         {/* Off unless asked for: a translation always on hand means you stop
             reading the French. */}
+        {lang !== 'ar' && (
         <button
           className={english ? 'on' : ''}
           title={t('reader.translateTitle')}
@@ -363,6 +364,7 @@ export default function Reader({
         >
           {t('lang.en')}
         </button>
+        )}
         <button
           className={markOnClick ? 'on' : ''}
           title={t('reader.markOnClickTitle')}
@@ -384,6 +386,8 @@ export default function Reader({
       <div
         className="text"
         ref={text}
+        lang={lang}
+        dir={lang === 'ar' ? 'rtl' : undefined}
         tabIndex={0}
         onKeyDown={onKey}
         onClick={(e) => {

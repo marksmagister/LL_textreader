@@ -25,6 +25,13 @@ langs="${args:-$(configured_langs)}"
 # import rather than a marker file.
 
 for lang in $langs; do
+  # No Arabic model to fetch: the adapter reads a word list, whose glosses go
+  # into the database here (docs/decisions/0028).
+  if [ "$lang" = ar ]; then
+    uv run --no-sync python -m ll_textreader.nlp.languages.ar
+    continue
+  fi
+
   if [ -z "$force" ] && uv run python -c "import ${lang}_core_news_md" 2>/dev/null; then
     echo "$lang: model already installed — skipping (--force to reinstall)"
     continue
@@ -34,8 +41,6 @@ for lang in $langs; do
     ru) uv run python -m spacy download ru_core_news_md ;;
     it) uv run python -m spacy download it_core_news_md ;;
     nl) uv run python -m spacy download nl_core_news_md ;;
-    ar) echo "Arabic needs a morphological analyser, not just spaCy — deferred past the"
-        echo "pilot. See docs/decisions/0002-arabic-pipeline.md."; exit 1 ;;
     *)  echo "unknown language: $lang" >&2; exit 1 ;;
   esac
 done

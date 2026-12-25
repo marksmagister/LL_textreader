@@ -45,6 +45,7 @@ for lang in $langs; do
     ru) name="Russian" ;;
     it) name="Italian" ;;
     nl) name="Dutch" ;;
+    ar) continue ;;  # our own word list, loaded by setup-models.sh
     *)  echo "unknown language: $lang" >&2; exit 1 ;;
   esac
 

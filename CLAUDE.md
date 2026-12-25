@@ -7,8 +7,9 @@ As you read more, the page decolourises. That is the whole product.
 Solo project — one maintainer, no team. Target languages, in order: **French, Russian,
 Arabic (MSA + Levantine), Dutch**.
 
-**Pilot scope: French, Russian and Italian. Nothing else** — explicitly not Dutch
-(maintainer, 4 September 2026). All three read today. Arabic is not an afterthought —
+**Pilot scope: French, Russian and Italian** — explicitly not Dutch
+(maintainer, 4 September 2026). All three read today, and so does easy Palestinian
+Arabic from a word list (`decisions/0028`, 25 December 2026). Arabic is not an afterthought —
 it is the hardest case, and the data model below exists because of it — but the pilot does
 not have to handle its edge cases. Build so Arabic *can* land later without a rewrite; do
 not spend pilot time making it work. Dutch comes last, if at all.
@@ -142,7 +143,7 @@ data/            gitignored: the sqlite db, downloaded models, imported texts
 ## Conventions
 
 - **Python 3.12** (not 3.13/3.14 — spaCy and Stanza lag). `uv` for envs and deps.
-- French, Russian and Italian read; `fr` is the default. A language is added by
+- French, Russian, Italian and Arabic read; `fr` is the default. A language is added by
   dropping `<code>.py` into `nlp/languages/` exposing `adapter()` — an object with
   `lang`, `pipeline_id` and `analyse(text) -> list[AnalysedToken]` — and adding the
   code to `LL_TEXTREADER_LANGUAGES`. No other file should learn it exists; the menu

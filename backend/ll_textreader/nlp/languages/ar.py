@@ -1,0 +1,92 @@
+"""Palestinian Arabic: a hand-written word list, no model.
+
+Arabic analysers are trained on Modern Standard Arabic and guess badly at
+Palestinian, so only forms listed in `ar_words.tsv` are grouped under a
+dictionary word. Anything else is its own entry (CLAUDE.md rule 7). The list is
+ours, written for the starter texts; add rows to cover more, then bump VERSION
+and reprocess. See docs/decisions/0028.
+
+Clitics (و، ال، عال) are not split off: the whole written word is one token.
+"""
+
+import re
+from pathlib import Path
+
+from ...models import AnalysedToken
+
+VERSION = 1
+WORDS = Path(__file__).with_name("ar_words.tsv")
+MARKS = re.compile("[\u0640\u064b-\u065f\u0670]")  # tatweel and vowel marks
+# A word (letters with their marks), a run of digits, or one other character.
+TOKEN = re.compile(r"(?:[^\W\d_]|[\u064b-\u065f\u0670])+|\d+|[^\w\s]")
+
+
+def bare(word: str) -> str:
+    """Without vowel marks, so a form matches however fully it is vowelled."""
+    return MARKS.sub("", word)
+
+
+def rows() -> list[list[str]]:
+    """(form, lemma, pos, gloss). The gloss sits on one row per lemma."""
+    lines = WORDS.read_text(encoding="utf-8").splitlines()
+    return [(line.split("\t") + [""])[:4] for line in lines if line and line[0] != "#"]
+
+
+class ArabicAdapter:
+    lang = "ar"
+    pipeline_id = f"table/ar@{VERSION}"
+
+    def __init__(self):
+        self.forms = {bare(form): (lemma, pos) for form, lemma, pos, _ in rows()}
+
+    def analyse(self, text: str) -> list[AnalysedToken]:
+        out: list[AnalysedToken] = []
+        sent, end = 0, 0
+        ended = False
+        for m in TOKEN.finditer(text):
+            surface = m.group()
+            if out and (ended or "\n" in text[end : m.start()]) and surface not in ".!؟":
+                sent, ended = sent + 1, False
+            norm = bare(surface)
+            lemma, pos = None, None
+            if any(c.isalpha() for c in surface):
+                lemma, pos = self.forms.get(norm, (norm, "X"))
+            out.append(
+                AnalysedToken(
+                    idx=len(out),
+                    surface=surface,
+                    norm=norm,
+                    lemma=lemma,
+                    pos=pos,
+                    char_start=m.start(),
+                    char_end=m.end(),
+                    sent_id=sent,
+                )
+            )
+            end = m.end()
+            ended = ended or surface in ".!?؟"
+        return out
+
+
+def adapter() -> ArabicAdapter:
+    return ArabicAdapter()
+
+
+def load_glosses() -> int:
+    """Put the list's glosses in the `hint` table. Safe to repeat."""
+    from ...db import connect, init_db
+
+    found = [("ar", "en", lemma, pos, gloss) for _, lemma, pos, gloss in rows() if gloss]
+    init_db()
+    with connect() as conn:
+        conn.execute("DELETE FROM hint WHERE lang = 'ar' AND source = 'course'")
+        conn.executemany(
+            "INSERT INTO hint (lang, target_lang, lemma, pos, gloss, rank, source)"
+            " VALUES (?,?,?,?,?,0,'course')",
+            found,
+        )
+    return len(found)
+
+
+if __name__ == "__main__":
+    print(f"loaded {load_glosses()} Arabic glosses")
