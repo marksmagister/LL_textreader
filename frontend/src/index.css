@@ -130,6 +130,7 @@ h1 { font-size: 1.3rem; font-weight: normal; }
 .tok--cursor { box-shadow: 0 0 0 2px var(--cursor); border-radius: 2px; }
 
 .text { white-space: pre-wrap; }
+.text[dir='rtl'] { font-size: 1.6em; line-height: 2.2; }
 
 /* With English showing, each sentence becomes its own block so the translation
    lines up under the sentence it belongs to. */

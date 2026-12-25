@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     # What the language menu offers. A model is loaded on first use of its
     # language and not before, so an entry here costs nothing until someone
     # reads in it — but each one that *is* used costs 200-500MB resident.
-    languages: str = "fr,ru,it"
+    languages: str = "fr,ru,it,ar"
 
     # --- accounts (docs/decisions/0022) ---
 

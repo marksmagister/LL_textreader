@@ -16,6 +16,7 @@ say() { if [ "$1" = y ]; then echo "  ✓ $2"; ok=$((ok+1)); else echo "  ✗ $2
 # 503 that reads like a bug.
 langs=$(configured_langs)
 for lang in $langs; do
+  [ "$lang" = ar ] && continue  # a word list, no model
   uv run python -c "import ${lang}_core_news_md" 2>/dev/null \
     && say y "$lang model" \
     || say n "$lang model" "./scripts/setup-models.sh $lang  (uv sync prunes it)"
