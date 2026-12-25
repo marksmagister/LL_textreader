@@ -63,6 +63,11 @@ downloaded where this was built, so their output and speed are unchecked.
 Converting needs torch once; `scripts/setup-translation.sh` puts it in a
 throwaway environment and removes it. The beam is 4.
 
+On the box, ru and it failed to convert: their main branch holds only an old
+`pytorch_model.bin`, which torch refuses. The script now takes the safetensors
+copy from Hugging Face's conversion bot, which is what the torch version of the
+app had been using without anyone noticing.
+
 Sources, read 24 December 2026:
 [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing),
 [`claude -p` and plans](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan),
