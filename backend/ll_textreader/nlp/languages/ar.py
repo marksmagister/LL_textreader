@@ -1,7 +1,7 @@
 """Palestinian Arabic: a hand-written word list, no model.
 
 Arabic analysers are trained on Modern Standard Arabic and guess badly at
-Palestinian, so only forms listed in `ar_words.tsv` are grouped under a
+Palestinian, so only forms in the hand or imported course lists are grouped under a
 dictionary word. Anything else is its own entry (CLAUDE.md rule 7). The list is
 ours, written for the starter texts; add rows to cover more, then bump VERSION
 and reprocess. See docs/decisions/0028.
@@ -9,9 +9,12 @@ and reprocess. See docs/decisions/0028.
 Clitics (و، ال، عال) are not split off: the whole written word is one token.
 """
 
+import hashlib
+import json
 import re
 from pathlib import Path
 
+from ...config import settings
 from ...models import AnalysedToken
 
 VERSION = 2
@@ -26,18 +29,29 @@ def bare(word: str) -> str:
     return MARKS.sub("", word)
 
 
-def rows() -> list[list[str]]:
+def hand_rows() -> list[list[str]]:
     """(form, lemma, pos, gloss). The gloss sits on one row per lemma."""
     lines = WORDS.read_text(encoding="utf-8").splitlines()
     return [(line.split("\t") + [""])[:4] for line in lines if line and line[0] != "#"]
 
 
+def course() -> dict:
+    path = settings.data_dir / "ar-course.json"
+    return json.loads(path.read_text()) if path.exists() else {"rows": [], "clips": {}}
+
+
 class ArabicAdapter:
     lang = "ar"
-    pipeline_id = f"table/ar@{VERSION}"
 
     def __init__(self):
-        self.forms = {bare(form): (lemma, pos) for form, lemma, pos, _ in rows()}
+        data = course()
+        self.pipeline_id = (
+            f"table/ar@{VERSION}-" + hashlib.sha256(json.dumps(data).encode()).hexdigest()[:16]
+        )
+        self.forms = {
+            bare(form): (lemma, pos) for form, lemma, pos, _ in data["rows"] + hand_rows()
+        }
+        self.clips = data["clips"]
 
     def analyse(self, text: str) -> list[AnalysedToken]:
         out: list[AnalysedToken] = []
@@ -76,7 +90,11 @@ def load_glosses() -> int:
     """Put the list's glosses in the `hint` table. Safe to repeat."""
     from ...db import connect, init_db
 
-    found = [("ar", "en", lemma, pos, gloss) for _, lemma, pos, gloss in rows() if gloss]
+    found = [
+        ("ar", "en", lemma, pos, gloss)
+        for _, lemma, pos, gloss in course()["rows"] + hand_rows()
+        if gloss
+    ]
     init_db()
     with connect() as conn:
         conn.execute("DELETE FROM hint WHERE lang = 'ar' AND source = 'course'")

@@ -34,7 +34,9 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `PUT` | `/api/terms` | set one word's status — where clicking a blue word lands |
 | `PUT` | `/api/terms/override` | detach a surface form from the lemma the pipeline gave it |
 | `DELETE` | `/api/terms/override` | undo that; the pipeline's answer applies again |
-| `GET` | `/api/dictionary` | Wiktionary senses for a lemma, matching part of speech first |
+| `GET` | `/api/dictionary` | Wiktionary and course senses for a lemma, matching part of speech first |
+| `GET` | `/api/dictionary/ar/clip?surface=…` | Signed in. Returns `null` if unavailable, otherwise `{"spoken":""}` for a direct match or the recorded headword in `spoken` for a fallback |
+| `GET` | `/api/dictionary/ar/audio?surface=…` | Signed in. Returns the same match as `audio/mpeg`, or 404 |
 | `GET` | `/api/vocab` | the lexicon, with counts by bucket and the forms you have met |
 | `GET` | `/api/vocab/export` | download it: `format=anki\|csv\|json`, narrowed by `status`, `q` or `keys` |
 | `POST` | `/api/reports` | a reader says something is wrong |

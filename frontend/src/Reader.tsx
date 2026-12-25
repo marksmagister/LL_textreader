@@ -3,6 +3,7 @@ import {
   clearOverride,
   define,
   finishPage,
+  pronunciation,
   readLesson,
   setOverride,
   setTerm,
@@ -425,6 +426,7 @@ export default function Reader({
             <strong>{token.surface}</strong>
             {token.lemma !== token.surface.toLowerCase() && <em> → {token.lemma}</em>}
             <span className="pos"> {token.pos}</span>
+            {lang === "ar" && <WordAudio key={token.surface} surface={token.surface} />}
             {/* why this form differs from the lemma, not just that it belongs to it */}
             {grammar && <span className="morph">{grammar}</span>}
             <button
@@ -496,5 +498,26 @@ export default function Reader({
         </aside>
       )}
     </main>
+  )
+}
+
+function WordAudio({ surface }: { surface: string }) {
+  const [clip, setClip] = useState<{ spoken: string } | null>(null)
+  const audio = useRef<HTMLAudioElement>(null)
+  useEffect(() => {
+    pronunciation(surface).then(setClip).catch(() => setClip(null))
+  }, [surface])
+  if (!clip) return null
+  return (
+    <>
+      <audio ref={audio} preload="none" src={`/api/dictionary/ar/audio?surface=${encodeURIComponent(surface)}`} />
+      <button className="ghost" onClick={() => {
+        if (audio.current) {
+          audio.current.currentTime = 0
+          void audio.current.play()
+        }
+      }}>▶ {t('reader.wordAudio')}</button>
+      {clip.spoken && <bdi>{clip.spoken}</bdi>}
+    </>
   )
 }

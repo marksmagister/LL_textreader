@@ -176,3 +176,6 @@ export const setCollection = (id: number, name: string | null) =>
     method: 'PUT',
     body: JSON.stringify({ name }),
   })
+
+export const pronunciation = (surface: string) =>
+  call<{ spoken: string } | null>(`/api/dictionary/ar/clip?surface=${encodeURIComponent(surface)}`)
