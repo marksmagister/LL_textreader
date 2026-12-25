@@ -21,7 +21,7 @@ def test_every_language_ships_starters():
     assert {p.name for p in starters.DIR.iterdir() if p.is_dir()} == {"fr", "ru", "it", "ar"}
     for lang in ("fr", "ru", "it"):
         assert len(starters.available(lang)) == 3
-    assert len(starters.available("ar")) == 4
+    assert len(starters.available("ar")) == 7
 
 
 def test_every_language_that_ships_starters_can_be_read(client):

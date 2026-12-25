@@ -4,7 +4,7 @@ from ll_textreader.starters import available
 
 def test_every_starter_word_is_listed():
     ar = get_adapter("ar")
-    assert len(available("ar")) == 4
+    assert len(available("ar")) == 7
     missing = {t.surface for *_, body in available("ar") for t in ar.analyse(body) if t.pos == "X"}
     assert not missing
 

@@ -17,7 +17,7 @@ with Google is the only door (`decisions/0022`); each reader gets starter texts
 in the language they choose, and their own library, lexicon and rate limits.
 
 Working and verified against real text, in the browser:
-- Palestinian Arabic: four beginner texts, right to left, from a word list with
+- Palestinian Arabic: seven beginner texts, right to left, from a word list with
   no model (`decisions/0028`). Pasted words outside the list have no definition
 - French pipeline: spaCy `fr_core_news_md`, POS-tagged lemmas, run at import
 - Russian and Italian pipelines, measured before they were trusted (`decisions/0021`)
