@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ...models import AnalysedToken
 
-VERSION = 1
+VERSION = 2
 WORDS = Path(__file__).with_name("ar_words.tsv")
 MARKS = re.compile("[\u0640\u064b-\u065f\u0670]")  # tatweel and vowel marks
 # A word (letters with their marks), a run of digits, or one other character.
