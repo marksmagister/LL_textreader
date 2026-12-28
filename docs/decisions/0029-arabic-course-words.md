@@ -4,21 +4,16 @@
 Keep the source course read-only. The generated list and recordings stay in
 the reader's ignored data directory because this repository is public.
 
-After new Arabic lessons, run this on the server from an account with
-read access to the course and passwordless sudo.
+From the reader checkout, as `llt` with the service's environment, run
 
 ```sh
-/opt/ll-textreader/scripts/update-course-words.sh
+.venv/bin/python scripts/import-course-words.py /path/to/courses/arabic
 ```
 
-Pass the course directory as an argument to override the default.
-The script stages a private copy, backs up the database in
-`backups/course-import/`, imports as `llt`, restarts the reader and checks
-its health.
-
+The live directory or a readable copy works. Repeat after new lessons.
 The command copies word clips to `ar-audio/`, replaces `ar-course.json`,
 reloads Arabic hints and calls the plain text importer's reprocessor for
-stale Arabic lessons. The restart refreshes the cached adapter.
+stale Arabic lessons. Restart the reader to refresh its cached adapter.
 
 Hand rows keep their keys and glosses so saved words still work. Course
 forms come from headwords and tagged sentence tokens. Only feminine nouns

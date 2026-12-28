@@ -5,7 +5,6 @@ import {
   finishPage,
   pronunciation,
   readLesson,
-  recordTap,
   setOverride,
   setTerm,
   translation,
@@ -396,7 +395,6 @@ export default function Reader({
           const el = (e.target as HTMLElement).closest('[data-i]')
           if (!el) return
           const i = Number(el.getAttribute('data-i'))
-          if (lang === 'ar' && lesson.tokens[i]) void recordTap(id, lesson.tokens[i].idx).catch(console.error)
           setCursor(i)
           // Only words you have not judged: clicking a word you already know
           // should not quietly demote it back to learning.

@@ -266,29 +266,3 @@ CREATE TABLE IF NOT EXISTS rate_limit (
     n        INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, action, window)
 );
-
-CREATE TABLE IF NOT EXISTS course_seed (
-    user_id INTEGER NOT NULL,
-    lang TEXT NOT NULL CHECK(lang='ar'),
-    lemma TEXT NOT NULL,
-    pos TEXT NOT NULL,
-    batch TEXT NOT NULL,
-    PRIMARY KEY(user_id, lang, lemma, pos),
-    FOREIGN KEY(user_id, lang, lemma, pos)
-        REFERENCES lemma_status(user_id, lang, lemma, pos) ON DELETE CASCADE
-);
-
--- A second-resolution timestamp cannot distinguish a quick edit or a change back.
-CREATE TRIGGER IF NOT EXISTS retire_course_seed AFTER UPDATE ON lemma_status
-WHEN OLD.lang='ar'
-BEGIN
-    DELETE FROM course_seed WHERE user_id=OLD.user_id AND lang=OLD.lang
-        AND lemma=OLD.lemma AND pos=OLD.pos;
-END;
-
-CREATE TABLE IF NOT EXISTS course_suggestion (
-    user_id INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-    word TEXT NOT NULL,
-    dismissed INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY(user_id, word)
-);

@@ -12,12 +12,7 @@
 # A backup on the same disk as the database is not a backup. Set BACKUP_TO.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ "${2:-}" = --local-with-env ]; then
-  # systemd already loaded .env for the course import.
-  unset LL_TEXTREADER_BACKUP_TO
-elif [ -f .env ]; then
-  set -a && . ./.env && set +a
-fi
+[ -f .env ] && set -a && . ./.env && set +a
 
 db="${LL_TEXTREADER_DB_PATH:-data/ll_textreader.db}"
 dest="${1:-backups}"

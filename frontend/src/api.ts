@@ -179,10 +179,3 @@ export const setCollection = (id: number, name: string | null) =>
 
 export const pronunciation = (surface: string) =>
   call<{ spoken: string } | null>(`/api/dictionary/ar/clip?surface=${encodeURIComponent(surface)}`)
-
-const suggestions = '/api/terms/suggestions'
-export const courseSuggestions = () => call<string[] | null>(suggestions)
-export const recordTap = (id: number, idx: number) =>
-  call<void>(suggestions + '?lesson_id=' + id + '&idx=' + idx, { method: 'POST' })
-export const dismissSuggestion = (word: string) =>
-  call<void>(suggestions + '?word=' + encodeURIComponent(word), { method: 'DELETE' })

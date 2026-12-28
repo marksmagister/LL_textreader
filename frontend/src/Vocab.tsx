@@ -1,4 +1,3 @@
-import Suggestions from './Suggestions'
 import { useEffect, useState } from 'react'
 import { exportUrl, listVocab } from './api'
 import { t } from './i18n'
@@ -90,7 +89,6 @@ export default function Vocab({ lang, onBack }: { lang: string; onBack: () => vo
         <span>{t('vocab.summary')(total, counts.known ?? 0)}</span>
       </p>
       <h1>{t('vocab.title')}</h1>
-      {lang === 'ar' && <Suggestions />}
 
       <p className="bar">
         {BUCKETS.map((b) => (
