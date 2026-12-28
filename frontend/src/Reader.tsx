@@ -18,12 +18,22 @@ import type { Gloss, LessonDetail, Token } from './types'
 
 /** Spans over the original text. The slicing lives in reading.ts, where it can
  *  be tested; this only turns segments into elements. */
-function render(lesson: LessonDetail, cursor: number, from = 0, to = Infinity) {
+function render(
+  lesson: LessonDetail,
+  cursor: number,
+  word: number | null = null,
+  // The sentence to mark, when there are no word timings for it.
+  sentence: number | null = null,
+  from = 0,
+  to = Infinity,
+) {
   return segments(lesson, from, to).map((s, i) =>
     s.token ? (
       <span
         key={s.token.idx}
         data-i={s.at}
+        data-speaking={s.token.idx === word || undefined}
+        data-playing={s.token.sent_id === sentence || undefined}
         className={`tok tok--${s.token.state}${s.at === cursor ? ' tok--cursor' : ''}`}
       >
         {s.text}
@@ -41,10 +51,11 @@ function renderWithGlosses(
   cursor: number,
   english: Record<string, string>,
   active: number | null,
+  word: number | null,
 ) {
   return [...sentenceBounds(lesson).entries()].map(([sentId, [a, b]]) => (
-    <p key={sentId} className={active === sentId ? 'sentence playing' : 'sentence'}>
-      {render(lesson, cursor, a, b)}
+    <p key={sentId} className={active === sentId && word === null ? 'sentence playing' : 'sentence'}>
+      {render(lesson, cursor, word, null, a, b)}
       {english[sentId] && <span className="gloss-line">{english[sentId]}</span>}
     </p>
   ))
@@ -67,9 +78,17 @@ export default function Reader({
   const [note, setNote] = useState('')
   const [english, setEnglish] = useState<Record<string, string> | null>(null)
   const [active, setActive] = useState<number | null>(null)
+  const [word, setWord] = useState<number | null>(null)
   useEffect(() => {
-    text.current?.querySelector('.playing')?.scrollIntoView({ block: 'nearest' })
-  }, [active, lesson?.page])
+    const target = text.current?.querySelector('[data-speaking], [data-playing], .playing')
+    if (!target) return
+    const box = target.getBoundingClientRect()
+    const top = (document.querySelector('.story-player')?.clientHeight ?? 0) + 12
+    const bottom = document.querySelector('.panel')?.getBoundingClientRect().top ?? window.innerHeight
+    if (box.top < top || box.bottom > bottom - 12) {
+      window.scrollBy(0, box.top - top - Math.max(0, (bottom - top - box.height) / 2))
+    }
+  }, [active, word, lesson?.page])
   const [englishError, setEnglishError] = useState('')
   // Off by default: clicking a word to look at it and clicking to judge it are
   // different intentions, and conflating them silently would be worse than a
@@ -85,14 +104,18 @@ export default function Reader({
   // Whether the translator has been woken yet, so the wait can be explained.
   const firstTranslation = useRef(true)
 
-  const load = (page?: number) =>
-    readLesson(id, page).then((l) => {
+  const request = useRef(0)
+  const load = (page?: number) => {
+    const current = ++request.current
+    return readLesson(id, page).then((l) => {
+      if (current !== request.current) return
       setLesson(l)
       setCursor(-1)
       setEnglish(null) // a new page has its own sentences
       onPage(l.page) // so a bug report says which page you were looking at
       window.scrollTo(0, 0)
     })
+  }
 
   useEffect(() => {
     load()
@@ -389,9 +412,12 @@ export default function Reader({
       </p>
 
 
-      {lang === 'ar' && <StoryPlayer key={id} id={id} follow={clip => {
-        setActive(clip.sent_id)
+      {lang === 'ar' && <StoryPlayer key={id} id={id} lesson={lesson} highlight={setWord} follow={clip => {
+        setWord(null)
+        setActive(clip?.sent_id ?? null)
+        if (!clip) return
         if (clip.page !== lesson.page) void load(clip.page)
+        else request.current++ // cancel a pending page turn after a quick skip back
       }} />}
       {/* One handler on the container, not one per token. */}
       <div
@@ -426,7 +452,10 @@ export default function Reader({
           else if (go === 'back' && lesson.page > 0) load(lesson.page - 1)
         }}
       >
-        {english || active !== null ? renderWithGlosses(lesson, cursor, english ?? {}, active) : render(lesson, cursor)}
+        {english
+          ? renderWithGlosses(lesson, cursor, english, active, word)
+          // Marking the words in place keeps the text from reflowing on play.
+          : render(lesson, cursor, word, word === null ? active : null)}
       </div>
       {englishError && <p className="busy">{englishError}</p>}
 

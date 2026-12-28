@@ -259,6 +259,12 @@ def test_private_story_audio(client, other, tmp_path, monkeypatch):
     path.parent.mkdir(parents=True)
     path.write_bytes(b"fake")
     assert client.get(url).json()[0]["available"]
+    timing = url + "/0/timing"
+    assert client.get(timing).status_code == 404
+    path.with_suffix(".json").write_text('{"characters":[]}')
+    assert client.get(timing).json() == {"characters": []}
+    assert other.get(timing).status_code == 404
+    path.with_suffix(".json").write_text("{")
     assert client.get(url + "/0").content == b"fake"
     assert client.get(url + "/1").status_code == 404
     assert other.get(url).status_code == other.get(url + "/0").status_code == 404
@@ -266,6 +272,7 @@ def test_private_story_audio(client, other, tmp_path, monkeypatch):
     with lessons.connect() as conn:
         conn.execute("UPDATE lesson SET body = replace(body, 'مرحبا', 'اهلين')")
     assert client.get(url + "/0").status_code == 404
+    assert client.get(timing).status_code == 404
 
 
 def test_story_audio_skips_lines_without_arabic(client):

@@ -551,14 +551,16 @@ button:not(.name), a.button, label.button, .lang-select { white-space: nowrap; }
   z-index: 2;
   background: var(--bg);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: .35rem;
-  padding: .4rem 0;
+  padding: .3rem 0;
 }
-.story-player :is(button, select, audio) { min-height: 44px; max-width: 100%; }
-.story-player :is(select, audio) { flex: 1 1 15rem; min-width: 0; }
-.sentence.playing {
-  outline: 2px solid currentColor;
-  outline-offset: .2em;
-  scroll-margin-block: 14rem 2rem;
-}
+.story-player button { width: 44px; height: 44px; padding: 0; font-size: 1.2rem; }
+.story-player .story-toggle { background: var(--fg); color: var(--bg); border-radius: 50%; opacity: 1; }
+.story-player select { min-width: 0; height: 44px; }
+.story-player [role=alert] { font-size: .75rem; }
+.sentence.playing { outline: 2px solid currentColor; outline-offset: .1em; }
+/* Filled, not outlined: the outline already means the keyboard cursor. */
+.tok[data-speaking] { background: var(--fg); color: var(--bg); }
+.tok[data-playing] { box-shadow: 0 .18em 0 var(--fg); }

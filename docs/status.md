@@ -17,9 +17,11 @@ with Google is the only door (`decisions/0022`); each reader gets starter texts
 in the language they choose, and their own library, lexicon and rate limits.
 
 Arabic story audio (28 December 2026) supports continuous listening,
-single sentences, replay and timed shadowing with highlighting across pages.
+sentence navigation and replay. Highlighting follows playback across pages,
+word by word with matching timings and by sentence otherwise.
 [How to list missing sentences and install MP3s](decisions/0030-story-audio.md).
-Tested with fake data only. Recordings and phone lock-screen verification remain open.
+Recordings live only on the server, not in this repository. Playback with a
+locked phone screen is not yet verified.
 
 Working and verified against real text, in the browser:
 - Palestinian Arabic: seven beginner texts, right to left, from a word list with

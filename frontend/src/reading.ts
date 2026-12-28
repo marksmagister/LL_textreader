@@ -110,11 +110,28 @@ export function swipeAction(
   return dx < 0 ? 'next' : 'back'
 }
 
-export type Playback = 'story' | 'single' | 'shadow'
+/** Python offsets count Unicode code points, including Arabic vowel marks.
+ * Only trust an exact match against both the manifest and the loaded page. */
+export function wordTimes(lesson: LessonDetail, sentence: number, text: string, data: unknown) {
+  if (!data || typeof data !== 'object') return []
+  const { characters: chars, character_start_times_seconds: starts,
+    character_end_times_seconds: ends } = data as Record<string, unknown>
+  if (!Array.isArray(chars) || !Array.isArray(starts) || !Array.isArray(ends)) return []
+  const letters = Array.from(text)
+  if (chars.length !== letters.length || starts.length !== chars.length || ends.length !== chars.length) return []
+  for (let i = 0; i < chars.length; i++) {
+    if (chars[i] !== letters[i] || !Number.isFinite(starts[i]) || !Number.isFinite(ends[i]) ||
+        starts[i] < (i ? ends[i - 1] : 0) || ends[i] < starts[i]) return []
+  }
 
-/** Start the next clip immediately for background listening. Only shadowing
- * needs a timer, with half a second to take a breath before repeating. */
-export function afterClip(mode: Playback, seconds: number, advance: () => void) {
-  if (mode === 'story') advance()
-  if (mode === 'shadow') return globalThis.setTimeout(advance, seconds * 1000 + 500)
+  const tokens = lesson.tokens.filter(t => t.sent_id === sentence)
+  if (!tokens.length) return []
+  const base = tokens[0].char_start
+  const offset = base - lesson.body_offset
+  if (lesson.body.slice(offset, tokens.at(-1)!.char_end - lesson.body_offset) !== text) return []
+  return tokens.filter(t => t.lemma).map(t => ({
+    idx: t.idx,
+    start: starts[t.char_start - base] as number,
+    end: ends[t.char_end - base - 1] as number,
+  }))
 }

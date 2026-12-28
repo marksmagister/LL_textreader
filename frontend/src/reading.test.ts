@@ -1,5 +1,5 @@
-import { describe as group, expect, test, vi } from 'vitest'
-import { afterClip, nextAsking, nextSentence, segments, sentenceBounds, swipeAction } from './reading'
+import { describe as group, expect, test } from 'vitest'
+import { wordTimes, nextAsking, nextSentence, segments, sentenceBounds, swipeAction } from './reading'
 import type { LessonDetail, Token, TokenState } from './types'
 
 const BODY = "Il marchait le long du quai. Nous marchons."
@@ -189,23 +189,26 @@ group('swipeAction', () => {
   })
 })
 
-test('single stops, story continues immediately, shadow waits for a repeat', () => {
-  vi.useFakeTimers()
-  try {
-    const next = vi.fn()
-    afterClip('single', 2, next)
-    expect(next).not.toHaveBeenCalled()
-    afterClip('story', 2, next)
-    expect(next).toHaveBeenCalledOnce()
-    afterClip('shadow', 2.25, next)
-    vi.advanceTimersByTime(2749)
-    expect(next).toHaveBeenCalledOnce()
-    vi.advanceTimersByTime(1)
-    expect(next).toHaveBeenCalledTimes(2)
-    clearTimeout(afterClip('shadow', 1, next))
-    vi.runAllTimers()
-    expect(next).toHaveBeenCalledTimes(2)
-  } finally {
-    vi.useRealTimers()
+test('alignment counts Arabic marks and punctuation from the sentence start', () => {
+  const text = 'أَهْلًا، بك!'
+  const lesson = {
+    body: '  ' + text, body_offset: 40,
+    tokens: [[42, 49], [49, 50], [51, 53], [53, 54]].map(([char_start, char_end], idx) => ({
+      char_start, char_end, idx, sent_id: 3, lemma: idx % 2 ? null : 'word',
+    })),
+  } as LessonDetail
+  const characters = Array.from(text)
+  const data = {
+    characters,
+    character_start_times_seconds: characters.map((_, i) => i),
+    character_end_times_seconds: characters.map((_, i) => i + 1),
   }
+  expect(wordTimes(lesson, 3, text, data)).toEqual([
+    { idx: 0, start: 0, end: 7 }, { idx: 2, start: 9, end: 11 },
+  ])
+  for (const bad of [null, {}, { ...data, characters: Array.from(text.replace('ب', 'ل')) },
+    { ...data, character_end_times_seconds: [] }, { ...data, character_start_times_seconds: characters }]) {
+    expect(wordTimes(lesson, 3, text, bad)).toEqual([])
+  }
+  expect(wordTimes({ ...lesson, body: '  ' + text.replace('ب', 'ل') }, 3, text, data)).toEqual([])
 })

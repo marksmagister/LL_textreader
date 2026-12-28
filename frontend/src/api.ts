@@ -182,3 +182,5 @@ export const pronunciation = (surface: string) =>
 
 export type Clip = { sent_id: number; page: number; text: string; available: boolean }
 export const storyAudio = (id: number) => call<Clip[]>(`/api/lessons/${id}/audio`)
+export const storyTiming = (id: number, sentence: number) =>
+  call<unknown>(`/api/lessons/${id}/audio/${sentence}/timing`)

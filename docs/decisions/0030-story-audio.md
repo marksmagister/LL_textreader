@@ -1,7 +1,7 @@
 # 0030 — Arabic story audio, 28 December 2026
 
-One MP3 per sentence lets the same recording serve listening, replay and
-shadowing. Use the existing sentence ids and slice the original body from
+One MP3 per sentence lets the same recording serve continuous listening
+and replay. Use the existing sentence ids and slice the original body from
 the first token start through the last token end, including punctuation.
 Hash those exact UTF-8 bytes with SHA-256. Edits invalidate changed lines,
 and a repeated sentence in the same lesson needs recording only once. Lines
@@ -28,5 +28,12 @@ Partial stories skip missing clips. With none, the player renders nothing.
 
 One native audio element stays mounted across pages. Story playback advances
 on the ended event, so listening can continue with the screen locked where
-the browser permits. Shadowing waits the clip duration plus half a second.
-Background timer throttling or suspension can extend that pause.
+the browser permits.
+
+Optionally save the unmodified ElevenLabs alignment beside each MP3 with the
+same stem and a `.json` extension. Its parallel arrays are `characters`,
+`character_start_times_seconds` and `character_end_times_seconds`. Times
+are relative to the clip. Match the exact sentence including punctuation,
+spaces and Arabic vowel marks. The reader maps offsets to whole word spans
+and follows the audio clock. Missing, invalid or mismatched timing leaves
+the sentence highlighted instead. Timing never controls advancement.

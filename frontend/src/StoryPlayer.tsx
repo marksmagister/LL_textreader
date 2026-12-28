@@ -1,31 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { storyAudio, type Clip } from './api'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { storyAudio, storyTiming, type Clip } from './api'
 import { t } from './i18n'
+import { wordTimes } from './reading'
 import { stop } from './speak'
+import type { LessonDetail } from './types'
 
-import { afterClip, type Playback } from './reading'
-
-export default function StoryPlayer({ id, follow }: {
+export default function StoryPlayer({ id, lesson, follow, highlight }: {
   id: number
-  follow: (clip: Clip) => void
+  lesson: LessonDetail
+  follow: (clip: Clip | null) => void
+  highlight: (word: number | null) => void
 }) {
   const [clips, setClips] = useState<Clip[]>([])
   const [index, setIndex] = useState(0)
-  const [waiting, setWaiting] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [timing, setTiming] = useState<{ clip: Clip; data: unknown }>()
   const audio = useRef<HTMLAudioElement>(null)
-  const timer = useRef<ReturnType<typeof afterClip>>(undefined)
-  const mode = useRef<Playback>('single')
+  const clip = clips[index]
 
   useEffect(() => {
     let live = true
     storyAudio(id).then(rows => {
       if (live) setClips(rows.filter(row => row.available))
     }).catch(() => {}) // optional, keep the reader usable
-    return () => {
-      live = false
-      clearTimeout(timer.current)
-    }
+    return () => { live = false }
   }, [id])
 
   useEffect(() => {
@@ -33,48 +32,83 @@ export default function StoryPlayer({ id, follow }: {
     return () => player?.pause()
   }, [clips])
 
-  if (!clips.length) return null
+  useEffect(() => {
+    if (!clip) return
+    let live = true
+    storyTiming(id, clip.sent_id).then(data => {
+      if (live) setTiming({ clip, data })
+    }).catch(() => {}) // missing or invalid JSON leaves the sentence highlighted
+    return () => { live = false }
+  }, [id, clip])
 
-  function cancelWait() {
-    clearTimeout(timer.current)
-    setWaiting(false)
+  useLayoutEffect(() => {
+    const player = audio.current
+    if (!playing || !player || timing?.clip !== clip) return
+    const words = wordTimes(lesson, clip.sent_id, clip.text, timing.data)
+    if (!words.length) return
+    // Only the visual cue needs animation frames. Playback runs independently.
+    let frame: number
+    const tick = () => {
+      const now = player.currentTime
+      // Between words, leave the text clear instead of flashing the sentence.
+      highlight(words.find(w => w.start <= now && now < w.end)?.idx ?? -1)
+      frame = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(frame)
+  }, [clip, timing, lesson, playing, highlight])
+
+  if (!clip) return null
+
+  function fail() {
+    setPlaying(false)
+    setFailed(true)
+    follow(null)
   }
 
-  function play(i: number, how: Playback) {
-    cancelWait()
+  function play(i: number, resume = false) {
     const player = audio.current
     if (!player || !clips[i]) return
     stop()
-    mode.current = how
     setFailed(false)
     setIndex(i)
     follow(clips[i])
-    player.src = `/api/lessons/${id}/audio/${clips[i].sent_id}`
+    if (!resume || !player.src || failed) player.src = `/api/lessons/${id}/audio/${clips[i].sent_id}`
     void player.play().catch(error => {
-      if (error.name !== 'AbortError') setFailed(true)
+      if (error.name !== 'AbortError') fail()
     })
   }
 
-  function ended() {
-    const how = mode.current
-    if (how === 'shadow') setWaiting(true)
-    timer.current = afterClip(how, audio.current!.duration, () => play(index + 1, how))
+  function toggle() {
+    const player = audio.current
+    if (!player) return
+    if (!player.paused) player.pause()
+    else if (player.ended) play(0)
+    else play(index, true)
   }
 
+  function ended() {
+    if (index + 1 < clips.length) play(index + 1)
+    else follow(null)
+  }
+
+  const label = playing ? t('audio.pause') : t('audio.story')
   return (
     <div className="story-player">
-      <button onClick={() => play(0, 'story')}>{t('audio.story')}</button>
-      <button onClick={() => play(index, 'shadow')}>{t('audio.shadow')}</button>
-      <select aria-label={t('audio.sentence')} dir="rtl" value={index}
-        onChange={e => play(Number(e.target.value), 'single')}>
-        {clips.map((clip, i) => <option key={clip.sent_id} value={i}>{i + 1}. {clip.text}</option>)}
-      </select>
-      <button onClick={() => play(index, 'single')}>{t('audio.replay')}</button>
-      <button disabled={index + 1 === clips.length} onClick={() => play(index + 1, 'single')}>
-        {t('audio.next')}
+      <button title={t('audio.previous')} aria-label={t('audio.previous')} disabled={!index}
+        onClick={() => play(index - 1)}>⏮︎</button>
+      <button className="story-toggle" title={label} aria-label={label}
+        onClick={toggle}>
+        {playing ? 'Ⅱ' : '▶︎'}
       </button>
-      <audio controls ref={audio} onEnded={ended} onPlay={cancelWait} onError={() => setFailed(true)} />
-      {waiting && <button onClick={cancelWait}>{t('audio.wait')}</button>}
+      <button title={t('audio.next')} aria-label={t('audio.next')} disabled={index + 1 === clips.length}
+        onClick={() => play(index + 1)}>⏭︎</button>
+      <button title={t('audio.replay')} aria-label={t('audio.replay')} onClick={() => play(index)}>↻</button>
+      <select aria-label={t('audio.sentence')} value={index} onChange={e => play(Number(e.target.value))}>
+        {clips.map((row, i) => <option key={row.sent_id} value={i}>{i + 1} / {clips.length}</option>)}
+      </select>
+      <audio ref={audio} onEnded={ended} onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)} onError={fail} />
       {failed && <span role="alert">{t('audio.error')}</span>}
     </div>
   )

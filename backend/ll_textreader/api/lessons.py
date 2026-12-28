@@ -295,18 +295,25 @@ def story_audio(lesson_id: int, response: Response, user: User = CurrentUser):
 
 @router.get("/{lesson_id}/audio/{sent_id}")
 def story_clip(lesson_id: int, sent_id: int, user: User = CurrentUser) -> FileResponse:
+    return _story_file(lesson_id, sent_id, user, ".mp3")
+
+
+@router.get("/{lesson_id}/audio/{sent_id}/timing")
+def story_timing(lesson_id: int, sent_id: int, user: User = CurrentUser) -> FileResponse:
+    return _story_file(lesson_id, sent_id, user, ".json")
+
+
+def _story_file(lesson_id: int, sent_id: int, user: User, suffix: str) -> FileResponse:
     with connect() as conn:
         body, folder = _story(conn, user.id, lesson_id)
         start, end = conn.execute(
             "SELECT MIN(char_start), MAX(char_end) FROM token WHERE lesson_id = ? AND sent_id = ?",
             (lesson_id, sent_id),
         ).fetchone()
-    path = settings.data_dir / _clip(folder, body[start:end])
+    path = (settings.data_dir / _clip(folder, body[start:end])).with_suffix(suffix)
     if start is None or not path.is_file():
         raise HTTPException(404, "no such clip")
-    return FileResponse(
-        path, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"}
-    )
+    return FileResponse(path, headers={"Cache-Control": "private, no-store"})
 
 
 @router.post("/fetch")
