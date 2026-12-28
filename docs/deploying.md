@@ -128,6 +128,13 @@ ssh llt@159.195.244.92 '/opt/ll-textreader/scripts/deploy.sh'
 Pull, sync, rebuild, restart, health-check. `provision.sh` gives `llt` exactly one
 root privilege — restarting this one service — which is all `deploy.sh` needs.
 
+After new Arabic lessons, run this on the server from an account with
+read access to the course and passwordless sudo.
+
+```sh
+/opt/ll-textreader/scripts/update-course-words.sh
+```
+
 ### Adding a language to the box
 
 Two things per language, and both scripts do every language in
