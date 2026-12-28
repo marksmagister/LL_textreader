@@ -37,6 +37,12 @@ rows again. Regrading in the course never deletes reader data.
 .venv/bin/python scripts/import-course-words.py --user "$ID" --undo "$BATCH" --dry-run
 ```
 
+On the server both passes are one command, using the script from 0029:
+
+```sh
+COURSE_WORDS_USER="$ID" /opt/ll-textreader/scripts/update-course-words.sh
+```
+
 ## Pick suggestions
 
 An Arabic tap identifies a token in the reader's own lesson. Store its
