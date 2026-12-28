@@ -1,5 +1,5 @@
-import { describe as group, expect, test } from 'vitest'
-import { nextAsking, nextSentence, segments, sentenceBounds, swipeAction } from './reading'
+import { describe as group, expect, test, vi } from 'vitest'
+import { afterClip, nextAsking, nextSentence, segments, sentenceBounds, swipeAction } from './reading'
 import type { LessonDetail, Token, TokenState } from './types'
 
 const BODY = "Il marchait le long du quai. Nous marchons."
@@ -187,4 +187,25 @@ group('swipeAction', () => {
   test('a diagonal that is still mostly sideways counts', () => {
     expect(swipeAction(at(300, 400), at(160, 440, 150))).toBe('next')
   })
+})
+
+test('single stops, story continues immediately, shadow waits for a repeat', () => {
+  vi.useFakeTimers()
+  try {
+    const next = vi.fn()
+    afterClip('single', 2, next)
+    expect(next).not.toHaveBeenCalled()
+    afterClip('story', 2, next)
+    expect(next).toHaveBeenCalledOnce()
+    afterClip('shadow', 2.25, next)
+    vi.advanceTimersByTime(2749)
+    expect(next).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(1)
+    expect(next).toHaveBeenCalledTimes(2)
+    clearTimeout(afterClip('shadow', 1, next))
+    vi.runAllTimers()
+    expect(next).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
 })

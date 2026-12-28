@@ -12,6 +12,7 @@ import {
 import { t, uiLocale } from './i18n'
 import { describe, grammarLocale } from './morph'
 import { nextAsking, nextSentence, segments, sentenceBounds, swipeAction } from './reading'
+import StoryPlayer from './StoryPlayer'
 import { speak, stop } from './speak'
 import type { Gloss, LessonDetail, Token } from './types'
 
@@ -39,9 +40,10 @@ function renderWithGlosses(
   lesson: LessonDetail,
   cursor: number,
   english: Record<string, string>,
+  active: number | null,
 ) {
   return [...sentenceBounds(lesson).entries()].map(([sentId, [a, b]]) => (
-    <p key={sentId} className="sentence">
+    <p key={sentId} className={active === sentId ? 'sentence playing' : 'sentence'}>
       {render(lesson, cursor, a, b)}
       {english[sentId] && <span className="gloss-line">{english[sentId]}</span>}
     </p>
@@ -64,6 +66,10 @@ export default function Reader({
   const [glosses, setGlosses] = useState<Gloss[]>([])
   const [note, setNote] = useState('')
   const [english, setEnglish] = useState<Record<string, string> | null>(null)
+  const [active, setActive] = useState<number | null>(null)
+  useEffect(() => {
+    text.current?.querySelector('.playing')?.scrollIntoView({ block: 'nearest' })
+  }, [active, lesson?.page])
   const [englishError, setEnglishError] = useState('')
   // Off by default: clicking a word to look at it and clicking to judge it are
   // different intentions, and conflating them silently would be worse than a
@@ -383,6 +389,10 @@ export default function Reader({
       </p>
 
 
+      {lang === 'ar' && <StoryPlayer key={id} id={id} follow={clip => {
+        setActive(clip.sent_id)
+        if (clip.page !== lesson.page) void load(clip.page)
+      }} />}
       {/* One handler on the container, not one per token. */}
       <div
         className="text"
@@ -416,7 +426,7 @@ export default function Reader({
           else if (go === 'back' && lesson.page > 0) load(lesson.page - 1)
         }}
       >
-        {english ? renderWithGlosses(lesson, cursor, english) : render(lesson, cursor)}
+        {english || active !== null ? renderWithGlosses(lesson, cursor, english ?? {}, active) : render(lesson, cursor)}
       </div>
       {englishError && <p className="busy">{englishError}</p>}
 

@@ -1,12 +1,16 @@
 """Lessons: import one, list them, read one, finish one."""
 
+import hashlib
 import json
+import re
 import sqlite3
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import FileResponse
 
 from .. import starters
 from ..auth import CurrentUser, User
+from ..config import settings
 from ..counts import refresh, refresh_for_words
 from ..db import connect
 from ..importers import from_url
@@ -237,6 +241,71 @@ def read_lesson(lesson_id: int, page: int | None = None, user: User = CurrentUse
             )
             for t in tokens
         ],
+    )
+
+
+def _story(conn: sqlite3.Connection, user_id: int, lesson_id: int) -> tuple[str, str]:
+    row = conn.execute(
+        "SELECT l.body, u.google_sub, u.authelia_sub, u.created_at FROM lesson l "
+        "JOIN user u ON u.id = l.user_id WHERE l.id = ? AND u.id = ? AND l.lang = 'ar'",
+        (lesson_id, user_id),
+    ).fetchone()
+    if not row:
+        raise HTTPException(404, "no such story")
+    # SQLite can reuse both ids after deletion. Bind files to the account too.
+    owner = hashlib.sha256(json.dumps([user_id, *row[1:]]).encode()).hexdigest()
+    return row["body"], f"story-audio/{owner}/{lesson_id}"
+
+
+def _clip(folder: str, text: str) -> str:
+    return f"{folder}/{hashlib.sha256(text.encode()).hexdigest()}.mp3"
+
+
+@router.get("/{lesson_id}/audio")
+def story_audio(lesson_id: int, response: Response, user: User = CurrentUser):
+    response.headers["Cache-Control"] = "private, no-store"
+    with connect() as conn:
+        body, folder = _story(conn, user.id, lesson_id)
+        pages = _pages(conn, lesson_id)
+        rows = conn.execute(
+            "SELECT sent_id, MIN(idx), MIN(char_start), MAX(char_end) FROM token "
+            "WHERE lesson_id = ? GROUP BY sent_id ORDER BY sent_id",
+            (lesson_id,),
+        ).fetchall()
+    result = []
+    page = 0
+    for sent, idx, start, end in rows:
+        if idx > pages[page][1]:
+            page += 1
+        text = body[start:end]
+        if not re.search("[\u0621-\u064a]", text):
+            continue  # an English title or a bare number needs no Arabic voice
+        file = _clip(folder, text)
+        result.append(
+            dict(
+                sent_id=sent,
+                page=page,
+                text=text,
+                file=file,
+                available=(settings.data_dir / file).is_file(),
+            )
+        )
+    return result
+
+
+@router.get("/{lesson_id}/audio/{sent_id}")
+def story_clip(lesson_id: int, sent_id: int, user: User = CurrentUser) -> FileResponse:
+    with connect() as conn:
+        body, folder = _story(conn, user.id, lesson_id)
+        start, end = conn.execute(
+            "SELECT MIN(char_start), MAX(char_end) FROM token WHERE lesson_id = ? AND sent_id = ?",
+            (lesson_id, sent_id),
+        ).fetchone()
+    path = settings.data_dir / _clip(folder, body[start:end])
+    if start is None or not path.is_file():
+        raise HTTPException(404, "no such clip")
+    return FileResponse(
+        path, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"}
     )
 
 

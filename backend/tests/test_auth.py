@@ -236,3 +236,39 @@ def test_judging_a_word_cannot_point_at_someone_elses_lesson(client, other):
             "SELECT COUNT(*) FROM exposure WHERE lesson_id = ?", (theirs["id"],)
         ).fetchone()[0]
     assert rows == 0
+
+
+def test_private_story_audio(client, other, tmp_path, monkeypatch):
+    from ll_textreader.api import lessons
+    from ll_textreader.config import settings
+
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(lessons, "PAGE_TOKENS", 2)
+    payload = {"lang": "ar", "text": "مرحبا. كيفك؟"}
+
+    def story(c):
+        lesson = c.post("/api/lessons", json=payload).json()["id"]
+        return f"/api/lessons/{lesson}/audio"
+
+    url = story(client)
+    first, second = client.get(url).json()
+    assert [first["text"], second["text"]] == ["مرحبا.", "كيفك؟"]
+    assert second["page"] == 1
+    assert not first["available"]
+    path = tmp_path / first["file"]
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"fake")
+    assert client.get(url).json()[0]["available"]
+    assert client.get(url + "/0").content == b"fake"
+    assert client.get(url + "/1").status_code == 404
+    assert other.get(url).status_code == other.get(url + "/0").status_code == 404
+    assert other.get(story(other) + "/0").status_code == 404
+    with lessons.connect() as conn:
+        conn.execute("UPDATE lesson SET body = replace(body, 'مرحبا', 'اهلين')")
+    assert client.get(url + "/0").status_code == 404
+
+
+def test_story_audio_skips_lines_without_arabic(client):
+    payload = {"lang": "ar", "title": "A title", "text": "مرحبا."}
+    lesson = client.post("/api/lessons", json=payload).json()["id"]
+    assert [c["text"] for c in client.get(f"/api/lessons/{lesson}/audio").json()] == ["مرحبا."]

@@ -1,6 +1,6 @@
 # The API
 
-Twenty-seven endpoints. Everything the frontend does goes through one of them, and
+Everything the frontend does goes through one of them, and
 FastAPI serves the live schema at `/docs` if you'd rather read it there.
 
 **Every route below needs a session except three**, and the three are listed first:
@@ -26,6 +26,8 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `GET` | `/api/lessons/starters` | the texts a language starts with, and whether you have them |
 | `POST` | `/api/lessons/starters` | put the ones you don't have in the library |
 | `GET` | `/api/lessons/{id}` | one page, resuming where you stopped unless `?page=` says otherwise |
+| `GET` | `/api/lessons/{id}/audio` | Owner's Arabic story in order, one row per sentence with `sent_id`, zero-based `page`, `text`, data-relative `file` and `available`. See [adding recordings](decisions/0030-story-audio.md). |
+| `GET` | `/api/lessons/{id}/audio/{sent_id}` | Owner only, current MP3 with range support. Both audio routes return 404 for other readers or non-Arabic lessons. Missing clips also return 404. |
 | `DELETE` | `/api/lessons/{id}` | delete a lesson and its tokens |
 | `PUT` | `/api/lessons/{id}/collection` | put it in a collection by name; empty takes it out |
 | `POST` | `/api/lessons/{id}/finish` | turn a page: record met forms, raise levels, save position, optionally clear the blue |

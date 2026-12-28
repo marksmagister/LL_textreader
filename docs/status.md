@@ -16,6 +16,11 @@ decolourises as you go.
 with Google is the only door (`decisions/0022`); each reader gets starter texts
 in the language they choose, and their own library, lexicon and rate limits.
 
+Arabic story audio (28 December 2026) supports continuous listening,
+single sentences, replay and timed shadowing with highlighting across pages.
+[How to list missing sentences and install MP3s](decisions/0030-story-audio.md).
+Tested with fake data only. Recordings and phone lock-screen verification remain open.
+
 Working and verified against real text, in the browser:
 - Palestinian Arabic: seven beginner texts, right to left, from a word list with
   no model (`decisions/0028`). The optional course import adds meanings for pasted
@@ -74,7 +79,7 @@ book. The dictionary is a 573MB download that leaves 12MB in the database.
 All three languages have their Wiktionary glosses on the box (fr 126,214,
 it 207,759, ru 89,823) and translate to English, verified 4 September.
 
-Not built: audio, EPUB import, sync, a phone *edition* — the reader no longer
+Not built: EPUB import, sync, a phone *edition* — the reader no longer
 breaks on a phone, but Tab, `1`, `k` and `i` still have no touch equivalent.
 Translation only targets English.
 

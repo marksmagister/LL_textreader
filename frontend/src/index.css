@@ -544,3 +544,21 @@ button:not(.name), a.button, label.button, .lang-select { white-space: nowrap; }
   .bar { gap: 0.4rem; }
   .bar-actions { gap: 0.4rem; }
 }
+
+.story-player {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .4rem 0;
+}
+.story-player :is(button, select, audio) { min-height: 44px; max-width: 100%; }
+.story-player :is(select, audio) { flex: 1 1 15rem; min-width: 0; }
+.sentence.playing {
+  outline: 2px solid currentColor;
+  outline-offset: .2em;
+  scroll-margin-block: 14rem 2rem;
+}

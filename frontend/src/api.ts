@@ -179,3 +179,6 @@ export const setCollection = (id: number, name: string | null) =>
 
 export const pronunciation = (surface: string) =>
   call<{ spoken: string } | null>(`/api/dictionary/ar/clip?surface=${encodeURIComponent(surface)}`)
+
+export type Clip = { sent_id: number; page: number; text: string; available: boolean }
+export const storyAudio = (id: number) => call<Clip[]>(`/api/lessons/${id}/audio`)

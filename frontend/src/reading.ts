@@ -109,3 +109,12 @@ export function swipeAction(
   if (to.t - from.t > SWIPE.ms) return null
   return dx < 0 ? 'next' : 'back'
 }
+
+export type Playback = 'story' | 'single' | 'shadow'
+
+/** Start the next clip immediately for background listening. Only shadowing
+ * needs a timer, with half a second to take a breath before repeating. */
+export function afterClip(mode: Playback, seconds: number, advance: () => void) {
+  if (mode === 'story') advance()
+  if (mode === 'shadow') return globalThis.setTimeout(advance, seconds * 1000 + 500)
+}
