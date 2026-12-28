@@ -39,7 +39,14 @@ function render(
         {s.text}
       </span>
     ) : (
-      <span key={`gap-${i}`}>{s.text}</span>
+      <span key={`gap-${i}`}>
+        {lesson.lang === 'ar'
+          ? // A blank line at Arabic size is a hole in the page: keep the
+            // paragraph break, make it short.
+            s.text.split(/\n{2,}/).flatMap((part, j) =>
+              j ? [<span key={j} className="para-gap" />, part] : [part])
+          : s.text}
+      </span>
     ),
   )
 }
@@ -353,13 +360,15 @@ export default function Reader({
 
   return (
     <main className={token?.lemma ? 'with-panel' : ''}>
-      <p className="bar">
+      <p className="bar reader-title">
         <button onClick={onBack}>{t('nav.library')}</button>
-        <strong>{lesson.title}</strong>
+        <strong dir="auto">{lesson.title}</strong>
         <span>
           {t('reader.pageOf')(lesson.page + 1, lesson.n_pages)} ·{' '}
           {t('reader.newOf')(unknown, words.length)}
         </span>
+      </p>
+      <div className="reader-tools">
         <span className="bar-actions">
         <button
           disabled={lesson.page === 0}
@@ -409,9 +418,6 @@ export default function Reader({
           {last ? t('reader.finish') : t('reader.next')}
         </button>
         </span>
-      </p>
-
-
       {lang === 'ar' && <StoryPlayer key={id} id={id} lesson={lesson} highlight={setWord} follow={clip => {
         setWord(null)
         setActive(clip?.sent_id ?? null)
@@ -419,6 +425,7 @@ export default function Reader({
         if (clip.page !== lesson.page) void load(clip.page)
         else request.current++ // cancel a pending page turn after a quick skip back
       }} />}
+      </div>
       {/* One handler on the container, not one per token. */}
       <div
         className="text"

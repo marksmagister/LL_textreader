@@ -26,6 +26,8 @@
   --tok-review: #4a86c7;        /* "do you know this yet?" — a question, not a verdict */
   --tok-known: transparent;
 
+  --measure: 42rem;
+  --ui: system-ui, sans-serif;
   --fg: #1a1a1a;
   --bg: #fdfdfb;
   --line: #d8d5cc;
@@ -48,9 +50,10 @@
     --tok-novel-form: #4d7fb5;
     --tok-novel-form-learning: #a3873c;
     --tok-review: #6ea3d6;
+    color-scheme: dark;
     --fg: #e8e6e1;
     --bg: #16181a;
-    --line: #333;
+    --line: #383c40;
     --cursor: #fb923c;
   }
 }
@@ -61,9 +64,10 @@
   --tok-novel-form: #4d7fb5;
   --tok-novel-form-learning: #a3873c;
   --tok-review: #6ea3d6;
+  color-scheme: dark;
   --fg: #e8e6e1;
   --bg: #16181a;
-  --line: #333;
+  --line: #383c40;
   --cursor: #fb923c;
 }
 
@@ -76,7 +80,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); }
 a { color: inherit; }
 
 /* A reading app: the text is the interface. ~65 characters of measure. */
-main { max-width: 34rem; margin: 0 auto; padding: 2rem 1.5rem 8rem; }
+main { max-width: var(--measure); margin: 0 auto; padding: 0 1rem 5rem; overflow-wrap: anywhere; }
 
 /* The panel is docked and can grow to 45vh, so the page has to reserve that much
    or its last lines sit underneath it — unreachable except by closing the panel.
@@ -84,7 +88,7 @@ main { max-width: 34rem; margin: 0 auto; padding: 2rem 1.5rem 8rem; }
    and empty space below the final line is invisible. */
 main.with-panel { padding-bottom: calc(45vh + 3rem); }
 
-h1 { font-size: 1.3rem; font-weight: normal; }
+h1 { font-size: 1.55rem; font-weight: 500; }
 
 /* ---------------------------------------------------------------- tokens */
 
@@ -130,7 +134,9 @@ h1 { font-size: 1.3rem; font-weight: normal; }
 .tok--cursor { box-shadow: 0 0 0 2px var(--cursor); border-radius: 2px; }
 
 .text { white-space: pre-wrap; }
-.text[dir='rtl'] { font-size: 1.6em; line-height: 2.2; }
+.text .tok { scroll-margin-top: 5rem; }
+.text[dir='rtl'] { font-size: 1.6em; line-height: 2; }
+.para-gap { display: block; height: .5em; }
 
 /* With English showing, each sentence becomes its own block so the translation
    lines up under the sentence it belongs to. */
@@ -144,32 +150,18 @@ h1 { font-size: 1.3rem; font-weight: normal; }
 .bar { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
        font-size: 0.8rem; line-height: 1.4; }
 
-/* The buttons take a row of their own whatever the title does. They used to sit
-   on the end of the title's line when the title was short and jump to the next
-   line when it was long, so the thing you were about to click moved. */
-/* wrap, because this row is five buttons wide and a phone is not: without it
-   the flex default of nowrap pushed "Next page" off the right edge, where the
-   page does not scroll sideways to reach it. */
-.bar-actions { display: flex; gap: 0.6rem; align-items: center; flex-basis: 100%;
-               flex-wrap: wrap; }
-
-/* The language you are reading. A native select, so it scales past the three
-   languages there are today and costs no keyboard handling of its own — and its
-   two <optgroup>s are what keep "the ones I am learning" ahead of "everything
-   this server can read". */
-.lang-select { font: inherit; font-size: 0.8rem; padding: 0.2rem 0.4rem;
-               border: 1px solid currentColor; border-radius: 4px;
-               background: transparent; color: inherit; opacity: 0.75; }
-.lang-select:hover, .lang-select:focus { opacity: 1; }
-/* The dropdown itself is drawn by the browser, which does not inherit the
-   transparent background above — in dark mode that is white text on white. */
-.lang-select option, .lang-select optgroup { background: var(--bg); color: var(--fg); }
+.reader-title { margin: 0; }
+.reader-title strong { font-size: 1.05rem; }
+.reader-title span { font: .78rem var(--ui); opacity: .75; margin-left: auto; }
+.reader-tools, .bar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.reader-tools { padding: .5rem 0; border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+.reader-tools:has(.story-player) { position: sticky; top: 0; z-index: 2; background: var(--bg); }
 
 /* Settings: your languages, one per row, actions on the right. */
 .langs-list { list-style: none; margin: 0 0 0.4rem; padding: 0;
               display: flex; flex-direction: column; gap: 0.35rem; }
-.langs-list li { display: flex; gap: 0.6rem; align-items: baseline; }
-.lang-name { min-width: 8rem; }
+.langs-list li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; }
+.lang-name { margin-right: auto; }
 .lang-name.on { font-weight: 600; }
 
 /* The offer of something to read, shown only while there is something you have
@@ -177,50 +169,49 @@ h1 { font-size: 1.3rem; font-weight: normal; }
 .starters { margin: 0.6rem 0 1.4rem; }
 
 .setting { margin: 0 0 2.2rem; }
-.setting h2 { font-size: 0.95rem; font-weight: normal; margin: 0 0 0.5rem; }
+.setting h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 0.5rem; }
 .setting .muted { margin: 0.5rem 0 0; max-width: 46rem; }
 
 /* The legend shows real tokens so it cannot drift from the reader, but there is
    nothing behind them to click, and .tok offers a pointer. */
 .legend-demo .tok, .legend .tok { cursor: default; }
 
-button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.6rem; cursor: pointer;
-         border: 1px solid currentColor; border-radius: 4px;
-         background: transparent; color: inherit; opacity: 0.75; }
-button:hover { opacity: 1; }
-button:disabled { opacity: 0.3; cursor: default; }
-button.link { border: none; padding: 0; font-size: 1rem; text-decoration: underline; }
-button.ghost { border: none; opacity: 0.5; font-size: 0.7rem; text-decoration: underline; }
-button.on { opacity: 1; border-width: 2px; }
-
-/* A download link that reads as a button. It has to stay an <a>, so the browser
-   saves the file from Content-Disposition rather than navigating. */
-a.button { font-size: 0.8rem; padding: 0.25rem 0.6rem; border: 1px solid currentColor;
-           border-radius: 4px; color: inherit; text-decoration: none; opacity: 0.75; }
-a.button:hover { opacity: 1; }
-
-/* A label that behaves like a button, wrapping a hidden file input — the real
-   control cannot be styled and looks like someone else's application. */
-label.button { display: inline-block; font-size: 0.8rem; padding: 0.25rem 0.6rem;
-               border: 1px solid currentColor; border-radius: 4px; cursor: pointer;
-               opacity: 0.75; max-width: 16rem; overflow: hidden;
-               text-overflow: ellipsis; white-space: nowrap; }
-label.button:hover { opacity: 1; }
+button, .button, select, input:not([type=checkbox]), textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  color: var(--fg);
+  font: 500 .8125rem/1.4 var(--ui);
+}
+button, .button, select { cursor: pointer; }
+.button { display: inline-block; text-decoration: none; line-height: 1.35rem; }
+label.button { max-width: min(16rem, 100%); overflow: hidden; text-overflow: ellipsis; }
+input:not([type=checkbox]), textarea { font: 1rem/1.5 var(--ui); background: var(--bg); }
+textarea { resize: vertical; }
+option, optgroup { background: var(--bg); color: var(--fg); }
+button:enabled:hover, .button:hover, select:hover { border-color: currentColor; }
+button:disabled { opacity: .42; cursor: default; }
+button.link, button.ghost { border: none; background: none; padding: 0; text-decoration: underline;
+                            text-underline-offset: .2em; }
+button.link { font: inherit; white-space: normal; }
+button.ghost { opacity: .75; font-size: .78rem; }
+button.on, .button.primary, button.primary { background: var(--fg); color: var(--bg); }
 label.button input { display: none; }
 
 .vocab input[type='checkbox'] { margin: 0; }
 
-input, textarea { font: inherit; font-size: 0.9rem; padding: 0.4rem;
-                  border: 1px solid var(--line); border-radius: 4px;
-                  background: transparent; color: inherit; }
-
 .import { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem; }
 .import textarea { min-height: 8rem; }
-.import .grow { flex: 1; }
+.import .bar { margin: 0; }
+.grow { flex: 1 1 10rem; }
 .busy { font-size: 0.8rem; opacity: 0.7; }
-
-/* The library is a table, not prose: give it room to line up in. */
-main.library { max-width: 44rem; }
+.library > .bar:first-child { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.library > .bar strong { margin-right: auto; font-size: 1rem; }
 
 .continue-line { margin: 0 0 1.2rem; }
 
@@ -230,11 +221,11 @@ main.library { max-width: 44rem; }
 /* minmax(0, 1fr), not 1fr: a grid track's default minimum is its content, so a
    long title grows the column past its share and drags the fixed ones out of
    line with every other row. The 0 minimum lets the title wrap instead. */
-.lrow { display: grid; grid-template-columns: 0.9rem minmax(0, 1fr) 5rem 6.6rem 2.6rem;
+.lrow { display: grid; grid-template-columns: 0.9rem minmax(0, 1fr) 5rem 6.6rem 4rem;
         gap: 0.9rem; align-items: center; padding: 0.42rem 0.2rem;
         border-bottom: 1px solid var(--line); }
 .lrow:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
-.lrow.heads { font-size: 0.68rem; opacity: 0.4; letter-spacing: 0.05em;
+.lrow.heads { font-size: 0.68rem; opacity: 0.7; letter-spacing: 0.05em;
               text-transform: uppercase; border-bottom: none; padding-bottom: 0.15rem; }
 .lrow .right { text-align: right; }
 
@@ -301,13 +292,13 @@ main.library { max-width: 44rem; }
 .acts { display: flex; gap: 0.3rem; justify-content: flex-end; }
 
 /* Out of the way until reached for: delete used to sit beside every title. */
-.act { opacity: 0; border: none; background: none; color: inherit; cursor: pointer;
+.act { flex: 1; opacity: 0; border: none; background: none; color: inherit; cursor: pointer;
        font-size: 0.95rem; padding: 0; }
 .lrow:hover .act, .act:focus, .act.shown { opacity: 0.55; }
 .act:hover { opacity: 1; }
 .act.shown { opacity: 1; }
 
-.meta, .pos, .muted { font-size: 0.75rem; opacity: 0.55; }
+.meta, .pos, .muted { font: .8rem/1.6 var(--ui); opacity: .72; }
 
 /* The shape bar, shared with the legend. */
 .shape-bar { display: flex; width: 12rem; height: 6px; border-radius: 3px;
@@ -327,13 +318,13 @@ main.library { max-width: 44rem; }
    (report #20). env() is the right inset where the device reports one and 0
    where it does not, so the literal below is what actually does the work; the
    env() only adds to it on hardware that needs more. */
-.panel { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg);
+.panel { z-index: 3; position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg);
          border-top: 1px solid var(--line);
          padding: 0.6rem 1.5rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
          line-height: 1.5; max-height: 45vh; overflow-y: auto; }
-.panel > * { max-width: 34rem; margin: 0 auto; }
+.panel > * { max-width: var(--measure); margin: 0 auto; }
 .panel p { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
-.panel input { width: 100%; box-sizing: border-box; margin: 0.4rem auto; display: block; }
+.panel > input:not([type=checkbox]) { width: 100%; max-width: var(--measure); margin: 0.4rem auto; display: block; }
 .panel .keys { margin-top: 0.4rem; }
 
 .morph { font-size: 0.75rem; opacity: 0.8; font-style: italic; }
@@ -355,13 +346,13 @@ main.library { max-width: 44rem; }
 /* A bulk action is never final. Sits above the page, in both views. */
 .undo { position: sticky; top: 0; z-index: 5; margin: 0;
         display: flex; gap: 0.6rem; align-items: center; justify-content: center;
-        background: var(--tok-learning); color: #1a1a1a;
+        background: var(--tok-learning); color: var(--fg);
         padding: 0.5rem; font-size: 0.85rem; }
-.undo button { border-color: #1a1a1a; color: #1a1a1a; opacity: 0.9; }
+.undo button { border-color: currentColor; opacity: 0.9; }
 
 /* ---------------------------------------------------------------- palette */
 
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+.scrim { z-index: 10; position: fixed; inset: 0; background: rgba(0,0,0,0.35);
          display: flex; justify-content: center; padding-top: 15vh; }
 .palette { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
            padding: 0.75rem; width: min(28rem, 90vw); height: fit-content; }
@@ -371,18 +362,11 @@ main.library { max-width: 44rem; }
 
 /* ---------------------------------------------------------------- reporting */
 
-/* Out of the way until wanted. A tester will not open a GitHub issue; they will
-   type one sentence if it is right there. */
-/* Out of the way until wanted. A tester will not open a GitHub issue; they will
-   type one sentence if it is right there — so on a screen with corners to spare
-   these stay one press away, and only fold into the account menu on a phone,
-   where they used to sit on top of the word panel's buttons. */
-.report-tab { position: fixed; right: 0.75rem; bottom: 0.75rem; z-index: 6;
-              font-size: 0.7rem; opacity: 0.35; background: var(--bg); }
-.report-tab:hover { opacity: 0.9; }
-.theme-tab { position: fixed; left: 0.75rem; bottom: 0.75rem; z-index: 6;
-             font-size: 0.7rem; opacity: 0.35; background: var(--bg); }
-.theme-tab:hover { opacity: 0.9; }
+.utilities { display: flex; align-items: center; justify-content: flex-end; gap: .75rem;
+             max-width: var(--measure); margin: auto; padding: .5rem 1rem; }
+.utilities > button, .account > button { border: none; background: none; padding: 0;
+                                         font-size: .78rem; opacity: .75; }
+.utilities button:hover { opacity: 1; text-decoration: underline; }
 
 /* Rendered in both places, shown in one. Cheaper than a resize listener, and it
    means neither component has to know how wide the window is. */
@@ -434,16 +418,9 @@ main.signin { max-width: 26rem; min-height: 100vh; box-sizing: border-box;
 .signin h1 { font-size: 1.35rem; margin: 0.6rem 0 1.6rem; }
 .signin .warn { margin-bottom: 1.2rem; text-align: left; }
 .signin-lang { margin: 0 0 1.2rem; font-size: 0.85rem; opacity: 0.75; }
-.signin select { font: inherit; font-size: 0.85rem; padding: 0.25rem;
-                 background: var(--bg); color: var(--fg);
-                 border: 1px solid var(--line); border-radius: 3px; }
 .signin-foot { margin-top: 2.5rem; font-size: 0.75rem; opacity: 0.5; }
 
-/* The one button on the page that is a destination rather than an option. */
-a.button.primary { display: inline-block; font-size: 0.95rem;
-                   padding: 0.55rem 1.1rem; text-decoration: none; opacity: 1;
-                   border-color: currentColor; }
-a.button.primary:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+a.button.primary { padding: .65rem 1.25rem; font-size: .95rem; }
 
 /* Warnings carry a rule rather than a colour: the palette's blues and yellows
    already mean something specific in this app, and a red would be a sixth
@@ -451,8 +428,11 @@ a.button.primary:hover { background: color-mix(in srgb, var(--fg) 8%, transparen
 .warn { border-left: 2px solid var(--cursor); padding-left: 0.7rem;
         font-size: 0.85rem; line-height: 1.6; }
 
-.account { position: fixed; top: 0.6rem; right: 0.75rem; z-index: 7; text-align: right; }
-.account > button { background: var(--bg); }
+.account { position: relative; min-width: 0; }
+.account > button { overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.account > button::after { content: ' ▾'; }
+.account-menu { position: absolute; right: 0; top: 100%; z-index: 7; border-radius: 6px;
+                overflow-wrap: anywhere; max-width: calc(100vw - 4rem); }
 .account-menu { border: 1px solid var(--line); background: var(--bg);
                 padding: 0.7rem; width: 15rem; text-align: left;
                 display: flex; flex-direction: column; gap: 0.45rem;
@@ -471,7 +451,7 @@ a.button.primary:hover { background: color-mix(in srgb, var(--fg) 8%, transparen
    track wider than its share and shoved every column right, so rows no longer
    lined up with each other. Excluded rather than made more specific, because the
    rule wants to say "control labels", and .name is not one. */
-button:not(.name), a.button, label.button, .lang-select { white-space: nowrap; }
+button:not(.name, .link), a.button, label.button, .lang-select { white-space: nowrap; }
 
 /* ---------------------------------------------------------- small screens
 
@@ -489,19 +469,14 @@ button:not(.name), a.button, label.button, .lang-select { white-space: nowrap; }
 }
 
 @media (max-width: 640px) {
-  /* Fixed top-right, over a header that wraps to two lines on a phone — the
-     account name sat on top of the language menu. In the flow it cannot collide
-     with anything, and it is the first thing in the document anyway.
-     `relative`, not `static`: the menu below is absolutely positioned against
-     it, so opening it overlays the page instead of shoving everything down —
-     which is what it did once this stopped being `fixed`. */
-  .account { position: relative; padding: 0.5rem 0.9rem 0; text-align: right; }
-  .account-menu { position: absolute; right: 0.9rem; top: 100%; z-index: 20;
-                  width: min(15rem, calc(100vw - 2rem)); }
-
-  /* justify-content: flex-end in a cell too narrow for it pushed these past the
-     right edge, where the page does not scroll — so they were clipped. */
-  .acts { justify-content: flex-start; flex-wrap: wrap; }
+  .utilities { padding-block: .2rem; }
+  .reader-title span { font-size: .72rem; }
+  .reader-tools:has(.story-player) { display: contents; }
+  .bar-actions { margin: .25rem 0; }
+  .legend-btn { white-space: normal; }
+  .legend li, .legend.keys-list li { grid-template-columns: 7rem 1fr; }
+  .library > .bar:first-child strong { flex-basis: 50%; }
+  .library > .bar > .grow { flex-basis: 100%; }
 
   /* 45vh of panel leaves too little of the sentence visible to read around it.
      The deeper bottom padding is report #20: the row of learning/known/ignore
@@ -514,52 +489,27 @@ button:not(.name), a.button, label.button, .lang-select { white-space: nowrap; }
   /* A fixed 12rem is most of a 375px screen. */
   .shape-bar { width: 100%; max-width: 8rem; }
 
-  /* minmax(0, 1fr) stopped a long title dragging the columns out of line, but
-     on a phone it lets the title track shrink to almost nothing instead: the
-     four fixed columns and their gaps want about 300px of the 327px a 375px
-     phone has. With overflow-wrap: anywhere on top of that, the title came out
-     one or two characters to a line.
-
-     So take the width off the numbers, which do not need desktop widths: the
-     bar and the two percentages fit in a third of what the wide grid hands
-     them, and the title gets 127px — enough that whole words fit and `anywhere`
-     goes back to being the last resort it is meant to be. Nothing is clipped at
-     375px, and the two row actions need 21px of the 40px their column gets.
-
-     One row, not a stack. Stacking the title above the numbers was tried and is
-     worse where it counts: a short title costs 44px this way against 73px
-     stacked, most titles are short, and the columns go on lining up down the
-     page — which is the reason this is a table. */
-  .lrow { grid-template-columns: 0.7rem minmax(0, 1fr) 2.9rem 4.4rem 2.5rem;
+  /* Keep the actions side by side and give the title the remaining space. */
+  .lrow { grid-template-columns: 0.7rem minmax(0, 1fr) 2.9rem 4.4rem 4rem;
           gap: 0.4rem; }
   .diff { gap: 0.3rem; }
   .diff .shape-bar { flex: 1 1 auto; min-width: 0; }
-  .diff .pct { width: auto; }
+  .diff .pct { width: auto; white-space: nowrap; }
 
-  /* Tall enough for a thumb, narrow enough to pack. The reader's five actions
-     need 512px laid out in one row and a 375px phone has 327px of it, so one
-     row would mean 8px text — they wrap to two instead, and this keeps the two
-     tight and even rather than one long and one stranded. */
-  button, a.button, label.button { padding: 0.4rem 0.5rem; font-size: 0.75rem; }
-  .bar { gap: 0.4rem; }
-  .bar-actions { gap: 0.4rem; }
+  button, .button, select { min-height: 2.5rem; padding: .4rem .45rem; font-size: .75rem; }
+  .bar, .bar-actions { gap: .35rem; }
+  .bar-actions button { padding-inline: .35rem; }
+  .story-player { position: sticky; top: 0; z-index: 2; background: var(--bg);
+                  padding: .3rem 0; border-bottom: 1px solid var(--line); }
 }
 
-.story-player {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  padding: .3rem 0;
-}
-.story-player button { width: 44px; height: 44px; padding: 0; font-size: 1.2rem; }
-.story-player .story-toggle { background: var(--fg); color: var(--bg); border-radius: 50%; opacity: 1; }
-.story-player select { min-width: 0; height: 44px; }
-.story-player [role=alert] { font-size: .75rem; }
+.story-player { display: flex; flex-wrap: wrap; align-items: center; margin-left: auto; }
+.story-player button { display: grid; place-items: center; width: 42px; height: 42px;
+                       border: none; background: none; padding: 0; font-size: 1.25rem; }
+.story-player svg { width: 20px; fill: currentColor; }
+.story-player .story-toggle { background: var(--fg); color: var(--bg); border-radius: 50%; }
+.story-player select { margin-left: auto; font-variant-numeric: tabular-nums; }
+.story-player [role=alert] { font-size: .75rem; flex-basis: 100%; }
 .sentence.playing { outline: 2px solid currentColor; outline-offset: .1em; }
 /* Filled, not outlined: the outline already means the keyboard cursor. */
 .tok[data-speaking] { background: var(--fg); color: var(--bg); }

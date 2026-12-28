@@ -209,9 +209,8 @@ driving it at 375px:
   scroll sideways;
 - buttons were three different heights, because long labels wrapped inside them.
 
-The theme switch and "something's wrong" now live in the account menu, at the
-maintainer's suggestion — which deletes two fixed elements and a z-index layer
-rather than hiding them. **Tapping away is what Esc is on a device with no Esc**,
+The theme switch and "something's wrong" sit beside the account name on desktop
+and inside its menu on phones. The header scrolls away with the page. **Tapping away is what Esc is on a device with no Esc**,
 so it closes the word panel and the account menu as it already did the palette.
 
 ### Signed in, and the account is joined to the reading — 5 September
@@ -430,9 +429,8 @@ fixed: the translation weights are now cached on the box, so the wait is model
    - **#23 the account menu pushed the page down** rather than overlaying —
      caused by the previous day's fix for the name being clipped, which made
      `.account` static. `relative` plus an absolute menu gets both.
-   - **#26 dark mode and "something's wrong" are back in the corners on desktop**
-     and stay in the account menu on a phone. Rendered in both places, picked by
-     CSS, so no component knows the window width.
+   - **#26 dark mode and "something's wrong" regained one-click access on desktop**.
+     They moved from the corners to the header on 28 December 2026.
    - **#28 a novel form now takes the colour of the word it belongs to** —
      `decisions/0023`, and the one that changed the core render model.
 

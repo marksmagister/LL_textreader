@@ -96,13 +96,19 @@ export default function StoryPlayer({ id, lesson, follow, highlight }: {
   return (
     <div className="story-player">
       <button title={t('audio.previous')} aria-label={t('audio.previous')} disabled={!index}
-        onClick={() => play(index - 1)}>⏮︎</button>
+        onClick={() => play(index - 1)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h2v16H5z M19 4v16L8 12z" /></svg>
+      </button>
       <button className="story-toggle" title={label} aria-label={label}
         onClick={toggle}>
-        {playing ? 'Ⅱ' : '▶︎'}
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d={playing ? 'M5 4h5v16H5z M14 4h5v16h-5z' : 'M6 3v18l15-9z'} />
+        </svg>
       </button>
       <button title={t('audio.next')} aria-label={t('audio.next')} disabled={index + 1 === clips.length}
-        onClick={() => play(index + 1)}>⏭︎</button>
+        onClick={() => play(index + 1)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 4h2v16h-2z M5 4v16l11-8z" /></svg>
+      </button>
       <button title={t('audio.replay')} aria-label={t('audio.replay')} onClick={() => play(index)}>↻</button>
       <select aria-label={t('audio.sentence')} value={index} onChange={e => play(Number(e.target.value))}>
         {clips.map((row, i) => <option key={row.sent_id} value={i}>{i + 1} / {clips.length}</option>)}
