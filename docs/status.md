@@ -19,8 +19,8 @@ in the language they choose, and their own library, lexicon and rate limits.
 Working and verified against real text, in the browser:
 - Palestinian Arabic: seven beginner texts, right to left, from a word list with
   no model (`decisions/0028`). The optional course import adds meanings for pasted
-  forms and a word button for existing recordings, requested by Noah on 25 December
-  2026. Tested locally, pending installation on the server (see `decisions/0029`).
+  forms and a word button for existing recordings, live since 25 December 2026
+  (see `decisions/0029`).
 - French pipeline: spaCy `fr_core_news_md`, POS-tagged lemmas, run at import
 - Russian and Italian pipelines, measured before they were trusted (`decisions/0021`)
 - a language dropdown in the header, in two groups — the ones you are learning,
