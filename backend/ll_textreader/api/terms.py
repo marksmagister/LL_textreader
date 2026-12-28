@@ -1,12 +1,16 @@
 """The lexicon: your status for one word."""
 
+import unicodedata
+
 from fastapi import APIRouter
 
 from ..auth import CurrentUser, User
+from ..config import settings
 from ..counts import bucket, refresh, refresh_for_words
 from ..db import connect
 from ..limits import check_rate
 from ..models import KNOWN, OverrideRequest, TermUpdate, TokenState, state_for
+from ..nlp.languages import ar
 
 router = APIRouter(prefix="/api/terms", tags=["terms"])
 
@@ -134,3 +138,64 @@ def clear_override(lang: str, surface: str, user: User = CurrentUser) -> None:
             )
         ]
         refresh(conn, ids)
+
+
+def course_forms() -> set[str] | None:
+    if not (settings.data_dir / "ar-course.json").is_file():
+        return None
+    data = ar.course()
+    # Older installs only recorded unambiguous rows and playable forms.
+    forms = set(data.get("forms", [])) | set(data["clips"])
+    for form, lemma, _, _ in data["rows"]:
+        forms.update((ar.bare(form), ar.bare(lemma)))
+    return forms
+
+
+@router.post("/suggestions", status_code=204)
+def suggest(lesson_id: int, idx: int, user: User = CurrentUser) -> None:
+    forms = course_forms()
+    if forms is None:
+        return
+    with connect() as conn:
+        token = conn.execute(
+            "SELECT surface,lemma FROM token JOIN lesson ON lesson.id=token.lesson_id "
+            "WHERE lesson_id=? AND idx=? AND user_id=? AND lang='ar' AND lemma IS NOT NULL",
+            (lesson_id, idx, user.id),
+        ).fetchone()
+        if not token:
+            return
+        word = ar.bare(token["surface"])
+        if (
+            word.isalpha()
+            and all("ARABIC" in unicodedata.name(c, "") for c in word)
+            and word not in forms
+            and ar.bare(token["lemma"]) not in forms
+        ):
+            conn.execute(
+                "INSERT OR IGNORE INTO course_suggestion(user_id,word) VALUES (?,?)",
+                (user.id, word),
+            )
+
+
+@router.get("/suggestions")
+def suggestions(user: User = CurrentUser) -> list[str] | None:
+    forms = course_forms()
+    if forms is None:
+        return None
+    with connect() as conn:
+        return [
+            r[0]
+            for r in conn.execute(
+                "SELECT word FROM course_suggestion WHERE user_id=? AND dismissed=0 ORDER BY word",
+                (user.id,),
+            )
+            if r[0] not in forms
+        ]
+
+
+@router.delete("/suggestions", status_code=204)
+def dismiss(word: str, user: User = CurrentUser) -> None:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE course_suggestion SET dismissed=1 WHERE user_id=? AND word=?", (user.id, word)
+        )
