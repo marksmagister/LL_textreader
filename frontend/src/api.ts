@@ -44,6 +44,8 @@ export const whoami = () => call<Me>('/api/auth/me')
 
 export const signOut = () => call<void>('/api/auth/logout', { method: 'POST' })
 
+export const practiseLinks = () => call<Record<string, string>>('/api/account/practise')
+
 export const deleteAccount = () => call<void>('/api/account', { method: 'DELETE' })
 
 /** Given to the browser rather than fetched, so Content-Disposition saves it. */

@@ -1,4 +1,4 @@
-"""Install the private Arabic course into the reader's data directory."""
+"""Install Arabic course data or seed Arabic and Russian answers."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from ll_textreader.config import settings
 from ll_textreader.counts import refresh_for_words
 from ll_textreader.db import connect, init_db
 from ll_textreader.importers.plain_text import reprocess
-from ll_textreader.nlp.languages import ar
+from ll_textreader.nlp.languages import ar, get_adapter
 
 TOPIC = dict(
     verbs="VERB",
@@ -158,8 +158,35 @@ def install(course):
                 print("reprocessed lesson", row["id"])
 
 
-def answered(course, events):
-    _, sentences, keys, *_ = catalogue(course)
+def course_lang(course):
+    path = course / "course.json"
+    return json.loads(path.read_text()).get("lang", "ar") if path.exists() else "ar"
+
+
+def russian_keys(sentences, ids):
+    adapter = get_adapter("ru")
+    keys = set()
+    for sentence in sentences:
+        tokens = sentence["tokens"]
+        start = 0
+        spans = []
+        for token in tokens:
+            end = start + len(token["ar"])
+            if token.get("w") in ids:
+                spans.append((start, end))
+            start = end + 1
+        if spans:
+            for t in adapter.analyse(" ".join(token["ar"] for token in tokens)):
+                if t.lemma and any(a <= t.char_start and t.char_end <= b for a, b in spans):
+                    keys.add((t.lemma, t.pos))
+    return keys
+
+
+def answered(course, events, lang="ar"):
+    if lang == "ru":
+        sentences = json.loads((course / "sentences.json").read_text())["sentences"]
+    else:
+        _, sentences, keys, *_ = catalogue(course)
     items = {s["id"]: {t.get("w") for t in s["tokens"]} for s in sentences}
     # vocab.js activeEvents: only the winning terminal regrade of each chain.
     grades = [e for e in events if e["type"] == "sentence"]
@@ -190,16 +217,25 @@ def answered(course, events):
         if e.get("target"):
             words &= {e["target"], *e.get("missed", []), *e.get("hard", [])}
         ids.update(words)
+    if lang == "ru":
+        return russian_keys(sentences, ids - {None})
     return {keys[w] for w in ids if w in keys}
 
 
-def sync(conn, user, words, undo=None, dry_run=False):
+def sync(conn, user, words, undo=None, dry_run=False, lang="ar"):
     conn.execute("BEGIN" if dry_run else "BEGIN IMMEDIATE")
     if not conn.execute("SELECT 1 FROM user WHERE id=?", (user,)).fetchone():
         raise ValueError("No such reader user")
     batch = undo or uuid.uuid4().hex
     changed = []
     if undo:
+        # Undo takes no course directory. Each batch belongs to one language.
+        row = conn.execute(
+            "SELECT lang FROM course_seed WHERE user_id=? AND batch=?", (user, batch)
+        ).fetchone()
+        if not row:
+            return batch, 0
+        lang = row[0]
         changed = [
             tuple(r)
             for r in conn.execute(
@@ -209,27 +245,29 @@ def sync(conn, user, words, undo=None, dry_run=False):
         if dry_run:
             return batch, len(changed)
         conn.executemany(
-            "DELETE FROM lemma_status WHERE user_id=? AND lang='ar' AND lemma=? AND pos=?",
-            [(user, *key) for key in changed],
+            "DELETE FROM lemma_status WHERE user_id=? AND lang=? AND lemma=? AND pos=?",
+            [(user, lang, *key) for key in changed],
         )
     else:
         if dry_run:
             existing = {
                 tuple(r)
                 for r in conn.execute(
-                    "SELECT lemma,pos FROM lemma_status WHERE user_id=? AND lang='ar'", (user,)
+                    "SELECT lemma,pos FROM lemma_status WHERE user_id=? AND lang=?", (user, lang)
                 )
             }
             return batch, len(words - existing)
         for key in sorted(words):
             if conn.execute(
                 "INSERT INTO lemma_status(user_id,lang,lemma,pos,status) "
-                "VALUES (?,'ar',?,?,1) ON CONFLICT DO NOTHING",
-                (user, *key),
+                "VALUES (?,?,?,?,1) ON CONFLICT DO NOTHING",
+                (user, lang, *key),
             ).rowcount:
-                conn.execute("INSERT INTO course_seed VALUES (?,'ar',?,?,?)", (user, *key, batch))
+                conn.execute(
+                    "INSERT INTO course_seed VALUES (?,?,?,?,?)", (user, lang, *key, batch)
+                )
                 changed.append(key)
-    refresh_for_words(conn, user, "ar", changed)
+    refresh_for_words(conn, user, lang, changed)
     return batch, len(changed)
 
 
@@ -244,17 +282,24 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not args.undo and not args.course:
         parser.error("course directory required")
+    lang = "ar" if args.undo else course_lang(args.course)
+    if lang not in ("ar", "ru"):
+        parser.error("unsupported course language")
+    if lang == "ru" and not args.events:
+        parser.error("Russian requires --events and --user")
     if args.events or args.undo:
         if args.user is None:
             parser.error("--user ID required")
         words = set()
         if args.events:
             with args.events.open() as log:
-                words = answered(args.course, (json.loads(line) for line in log if line.strip()))
+                words = answered(
+                    args.course, (json.loads(line) for line in log if line.strip()), lang
+                )
         if not args.dry_run:
             init_db()
         with connect() as conn:
-            batch, count = sync(conn, args.user, words, args.undo, args.dry_run)
+            batch, count = sync(conn, args.user, words, args.undo, args.dry_run, lang)
         print("Dry run" if args.dry_run else "Applied", "remove" if args.undo else "add", count)
         if count and not args.dry_run and not args.undo:
             print("Undo with --user", args.user, "--undo", batch)

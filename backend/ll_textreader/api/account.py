@@ -12,10 +12,12 @@ import io
 import json
 import re
 import zipfile
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Response
 
 from ..auth import CurrentUser, User
+from ..config import settings
 from ..db import connect
 from ..export import as_json, collect
 
@@ -118,3 +120,19 @@ def delete_account(user: User = CurrentUser, response: Response = None) -> Respo
     out = Response(status_code=204)
     out.delete_cookie("ll_session", path="/")
     return out
+
+
+@router.get("/practise")
+def practise(response: Response, user: User = CurrentUser) -> dict[str, str]:
+    response.headers["Cache-Control"] = "private, no-store"
+    links = {}
+    for entry in settings.practise.split(","):
+        lang, _, url = entry.partition("=")
+        url = url.strip()
+        try:
+            parts = urlsplit(url)
+            if parts.scheme in ("https", "http") and parts.hostname:
+                links[lang.strip()] = url
+        except ValueError:
+            continue
+    return links

@@ -1,8 +1,8 @@
 # Course linking: where it stands
 
-28 December 2026. Parked until there is time to polish it. On `main`, **not
-deployed** (the server was last on `f57a6df`). The next deploy by anyone
-brings the code along.
+31 December 2026. Restored on `claude/project-thread-etv6zm`, unmerged and
+undeployed. Russian answer import and private library links are on the same
+branch (see `decisions/0031`). The wrapper and deploy notes below cover Arabic.
 
 ## Built
 

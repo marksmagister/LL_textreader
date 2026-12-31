@@ -18,6 +18,7 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `GET` | `/api/auth/authelia/start` | begin sign-in with Authelia; never makes an account (`decisions/0026`) |
 | `GET` | `/api/auth/authelia/callback` | Authelia returns here; links by email once, then by subject |
 | `POST` | `/api/auth/logout` | delete the session, server-side |
+| `GET` | `/api/account/practise` | signed-in only, language → private HTTP(S) course URL, empty object when unset |
 | `GET` | `/api/account/export` | a zip: every text you imported, plus the lexicon as JSON |
 | `DELETE` | `/api/account` | delete the account and every row belonging to it |
 | `POST` | `/api/lessons/fetch` | read a web page and hand back its text — imports nothing |

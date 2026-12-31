@@ -269,7 +269,7 @@ CREATE TABLE IF NOT EXISTS rate_limit (
 
 CREATE TABLE IF NOT EXISTS course_seed (
     user_id INTEGER NOT NULL,
-    lang TEXT NOT NULL CHECK(lang='ar'),
+    lang TEXT NOT NULL CHECK(lang IN ('ar','ru')),
     lemma TEXT NOT NULL,
     pos TEXT NOT NULL,
     batch TEXT NOT NULL,
@@ -280,7 +280,6 @@ CREATE TABLE IF NOT EXISTS course_seed (
 
 -- A second-resolution timestamp cannot distinguish a quick edit or a change back.
 CREATE TRIGGER IF NOT EXISTS retire_course_seed AFTER UPDATE ON lemma_status
-WHEN OLD.lang='ar'
 BEGIN
     DELETE FROM course_seed WHERE user_id=OLD.user_id AND lang=OLD.lang
         AND lemma=OLD.lemma AND pos=OLD.pos;

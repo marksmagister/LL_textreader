@@ -2,6 +2,8 @@ import json
 import runpy
 from pathlib import Path
 
+import pytest
+
 from ll_textreader import db
 from ll_textreader.config import settings
 
@@ -105,3 +107,44 @@ def test_suggestions(client, other, tmp_path, monkeypatch):
     client.post(url, params=params)
     assert client.get(url).json() == []
     assert client.get("/api/vocab?lang=ar").json()["total"] == 0
+
+
+def test_russian(client, tmp_path):
+    pytest.importorskip("ru_core_news_md")
+    (tmp_path / "course.json").write_text('{"lang":"ru"}')
+    tokens = [dict(ar="Я"), dict(ar="прочитала", w="read"), dict(ar="книгу.", w="book")]
+    (tmp_path / "sentences.json").write_text(
+        json.dumps(dict(sentences=[dict(id="s", tokens=tokens)]))
+    )
+    lang = script["course_lang"](tmp_path)
+    events = [dict(type="sentence", item="s", words=["book"])]
+    keys = script["answered"](tmp_path, events, lang)
+    assert keys == {("книга", "NOUN")}
+    uid = user_id()
+    with db.connect() as conn:
+        sync(conn, uid, keys)
+    with db.connect() as conn:
+        assert sync(conn, uid, keys, dry_run=True, lang=lang)[1] == 1
+    with db.connect() as conn:
+        batch, n = sync(conn, uid, keys | {("читать", "VERB")}, lang=lang)
+        assert n == 2
+        conn.execute("UPDATE lemma_status SET status=5 WHERE lemma='читать'")
+    with db.connect() as conn:
+        assert sync(conn, uid, keys | {("читать", "VERB")}, lang=lang)[1] == 0
+    with db.connect() as conn:
+        assert sync(conn, uid, set(), batch)[1] == 1
+        assert dict(conn.execute("SELECT lang,status FROM lemma_status")) == {"ar": 1, "ru": 5}
+
+
+def test_practise(client, monkeypatch):
+    path = "/api/account/practise"
+    monkeypatch.setattr(settings, "practise", "")
+    assert client.get(path).json() == {}
+    url = "https://example.invalid/?key=private"
+    monkeypatch.setattr(settings, "practise", f"ru={url},ar=javascript:bad,fr=//bad,it=http://[")
+    assert client.get(path).json() == {"ru": url}
+    client.cookies.clear()
+    assert client.get(path).status_code == 401
+    for public in ("/api/auth/me", "/api/health"):
+        assert url not in client.get(public).text
+

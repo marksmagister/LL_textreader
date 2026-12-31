@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # language and not before, so an entry here costs nothing until someone
     # reads in it — but each one that *is* used costs 200-500MB resident.
     languages: str = "fr,ru,it,ar"
+    practise: str = ""
 
     # --- accounts (docs/decisions/0022) ---
 

@@ -18,6 +18,7 @@ import {
   listLessons,
   listStarters,
   NotSignedIn,
+  practiseLinks,
   signOut,
   undoBulk,
   whoami,
@@ -65,6 +66,11 @@ function Library({
   const [busy, setBusy] = useState('')
   const [file, setFile] = useState('')
   const [source, setSource] = useState('')
+
+  const [links, setLinks] = useState<Record<string, string>>({})
+  useEffect(() => {
+    practiseLinks().then(setLinks).catch(() => {})
+  }, [])
 
   // Both keyed on the language: switching it is switching library.
   const load = () => listLessons(lang).then(setLessons)
@@ -157,6 +163,7 @@ function Library({
           )}
         </select>
         <button onClick={onVocab}>{t('nav.vocabulary')}</button>
+        {links[lang] && <a href={links[lang]} rel="noreferrer">{t('nav.practise')}</a>}
         <button onClick={onLegend}>{t('nav.legend')}</button>
         <button onClick={onSettings}>{t('nav.settings')}</button>
         <span className="muted">{t('app.paletteHint')}</span>

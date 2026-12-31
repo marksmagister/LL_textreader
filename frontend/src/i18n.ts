@@ -22,6 +22,7 @@ const en = {
   // --------------------------------------------------------------- getting about
   'nav.library': '← library',
   'nav.vocabulary': 'vocabulary',
+  'nav.practise': 'Practise',
   'nav.legend': 'legend',
   'nav.settings': 'settings',
   'app.paletteHint': 'press / for commands',
@@ -262,6 +263,7 @@ type Strings = typeof en
 const de: Strings = {
   'nav.library': '← Bibliothek',
   'nav.vocabulary': 'Wortschatz',
+  'nav.practise': 'Üben',
   'nav.legend': 'Legende',
   'nav.settings': 'Einstellungen',
   'app.paletteHint': '/ drücken für Befehle',
