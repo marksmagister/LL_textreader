@@ -149,6 +149,8 @@ data/            gitignored: the sqlite db, downloaded models, imported texts
   code to `LL_TEXTREADER_LANGUAGES`. No other file should learn it exists; the menu
   is built from `/api/health`, and its display name is one entry in `i18n.ts`.
   A spaCy adapter puts `@on_parser_thread` on `analyse`, or memory grows with use.
+- **An Arabic text is added together with its English** (`starters/ar_english.tsv`,
+  one line per sentence), in the same commit (`decisions/0031`).
 - **Measure a new language before trusting it.** Sixteen forms with the features
   they actually are, run before any display code, and kept as a floor in the tests.
   Every language so far has been broken in a way nobody predicted — see

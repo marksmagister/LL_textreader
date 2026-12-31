@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     # reads in it — but each one that *is* used costs 200-500MB resident.
     languages: str = "fr,ru,it,ar"
 
+    # The Claude Code CLI that translates Arabic (decisions/0031). Its token is
+    # CLAUDE_CODE_OAUTH_TOKEN, read from the environment.
+    claude_bin: str = "claude"
+
     # --- accounts (docs/decisions/0022) ---
 
     # Who may create an account, on *our* side. Note that this is the second

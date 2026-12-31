@@ -63,7 +63,7 @@ function renderWithGlosses(
   return [...sentenceBounds(lesson).entries()].map(([sentId, [a, b]]) => (
     <p key={sentId} className={active === sentId && word === null ? 'sentence playing' : 'sentence'}>
       {render(lesson, cursor, word, null, a, b)}
-      {english[sentId] && <span className="gloss-line">{english[sentId]}</span>}
+      {english[sentId] && <span className="gloss-line" lang="en" dir="ltr">{english[sentId]}</span>}
     </p>
   ))
 }
@@ -97,6 +97,8 @@ export default function Reader({
     }
   }, [active, word, lesson?.page])
   const [englishError, setEnglishError] = useState('')
+  // One sentence's English, shown in the panel without putting it all on the page.
+  const [sentenceEnglish, setSentenceEnglish] = useState('')
   // Off by default: clicking a word to look at it and clicking to judge it are
   // different intentions, and conflating them silently would be worse than a
   // toggle. On, it turns a review pass into one click per word.
@@ -119,6 +121,11 @@ export default function Reader({
       setLesson(l)
       setCursor(-1)
       setEnglish(null) // a new page has its own sentences
+      // Arabic keeps English on from page to page: the whole text was asked for.
+      if (english && l.lang === 'ar') void translation(id, l.page).then(
+        (found) => current === request.current && setEnglish(found),
+        () => {},
+      )
       onPage(l.page) // so a bug report says which page you were looking at
       window.scrollTo(0, 0)
     })
@@ -152,6 +159,8 @@ export default function Reader({
       live = false
     }
   }, [lang, token?.lemma, token?.pos])
+
+  useEffect(() => setSentenceEnglish(''), [lesson?.page, token?.sent_id])
 
   // Esc is handled at the window, not on the text container: after clicking a
   // panel button focus is in the panel, and the spec says Esc must always bring
@@ -255,6 +264,17 @@ export default function Reader({
     setLesson(l)
     setCursor(at)
     return l
+  }
+
+  const translateSentence = async () => {
+    if (!token) return
+    setSentenceEnglish(t('reader.translating'))
+    try {
+      const found = english ?? (await translation(id, lesson.page))
+      setSentenceEnglish(found[token.sent_id] ?? t('reader.noTranslator'))
+    } catch {
+      setSentenceEnglish(t('reader.noTranslator'))
+    }
   }
 
   /** Keep a note without touching the level. Writing a note about a word you
@@ -379,7 +399,6 @@ export default function Reader({
         </button>
         {/* Off unless asked for: a translation always on hand means you stop
             reading the French. */}
-        {lang !== 'ar' && (
         <button
           className={english ? 'on' : ''}
           title={t('reader.translateTitle')}
@@ -389,7 +408,9 @@ export default function Reader({
             // takes far longer than the ones after it. Reported as "stuck",
             // which is what silence looks like.
             setEnglishError(
-              firstTranslation.current ? t('reader.starting') : t('reader.translating'),
+              firstTranslation.current && lang !== 'ar'
+                ? t('reader.starting')
+                : t('reader.translating'),
             )
             try {
               setEnglish(await translation(id, lesson.page))
@@ -403,7 +424,6 @@ export default function Reader({
         >
           {t('lang.en')}
         </button>
-        )}
         <button
           className={markOnClick ? 'on' : ''}
           title={t('reader.markOnClickTitle')}
@@ -485,6 +505,9 @@ export default function Reader({
             >
               {t('reader.hear')}
             </button>
+            <button className="ghost" onClick={translateSentence}>
+              {t('reader.sentenceEnglish')}
+            </button>
             <button className="ghost" onClick={() => setFixing(true)} title="o">
               {t('reader.wrongWord')}
             </button>
@@ -501,6 +524,8 @@ export default function Reader({
               </button>
             )}
           </p>
+
+          {sentenceEnglish && <p lang="en">{sentenceEnglish}</p>}
 
           <ol className="glosses">
             {glosses.length === 0 && <li className="muted">{t('reader.noEntry')}</li>}

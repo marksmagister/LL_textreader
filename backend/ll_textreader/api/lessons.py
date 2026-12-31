@@ -350,7 +350,12 @@ def translation(
         page = _resume(pages, row["last_token"]) if page is None else page
         lo, hi = pages[max(0, min(page, len(pages) - 1))]
         try:
-            return glosses_for(conn, lesson_id, row["lang"], lo, hi)
+            # A plan may not be used to serve other people, so Claude is for the
+            # account the maintainer's own login is linked to (decisions/0031).
+            mine = conn.execute(
+                "SELECT authelia_sub FROM user WHERE id = ?", (user.id,)
+            ).fetchone()["authelia_sub"]
+            return glosses_for(conn, lesson_id, row["lang"], lo, hi, claude=bool(mine))
         except Unavailable as exc:
             raise HTTPException(503, f"translation unavailable: {exc}") from None
 

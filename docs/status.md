@@ -46,6 +46,9 @@ Working and verified against real text, in the browser:
 - morphology: "conditional · 1st person singular", with rules that stay quiet
   rather than guess (see below)
 - sentence translation, off by default, per page on demand
+- Arabic: hand-written English for added texts, Opus via `claude -p` for pasted ones,
+  maintainer only (0031; needs setup on the box; not merged or deployed);
+  Arabic reading text is 3.5em (Noah, 31 December: 2-3x bigger)
 - a legend page explaining the colours and keys
 - lexicon export: Anki TSV, CSV, JSON — all, one bucket, or a ticked selection
 - collections, a legend, light/dark, sorting and search in the library

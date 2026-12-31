@@ -33,7 +33,7 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `PUT` | `/api/lessons/{id}/collection` | put it in a collection by name; empty takes it out |
 | `POST` | `/api/lessons/{id}/finish` | turn a page: record met forms, raise levels, save position, optionally clear the blue |
 | `POST` | `/api/lessons/undo/{undo_id}` | put back what a bulk action changed |
-| `GET` | `/api/lessons/{id}/translation` | English per sentence for a page; translates and caches on first ask |
+| `GET` | `/api/lessons/{id}/translation` | English per sentence for a page; translates and caches on first ask; Arabic is looked up, else sent to Claude for the whole text (`0031`) |
 | `PUT` | `/api/terms` | set one word's status — where clicking a blue word lands |
 | `PUT` | `/api/terms/override` | detach a surface form from the lemma the pipeline gave it |
 | `DELETE` | `/api/terms/override` | undo that; the pipeline's answer applies again |

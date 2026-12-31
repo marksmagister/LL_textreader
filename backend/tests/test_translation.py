@@ -2,8 +2,9 @@
 
 import pytest
 
-from ll_textreader import translate
+from ll_textreader import starters, translate
 from ll_textreader.api import lessons
+from ll_textreader.db import connect
 
 TEXT = "Le chat dort. La pluie tombe. Le train part."
 
@@ -80,3 +81,34 @@ def test_without_the_optional_extra_it_is_unavailable_not_broken(client, monkeyp
 def test_an_unknown_pair_is_refused_rather_than_guessed(client):
     with pytest.raises(translate.Unavailable):
         translate.get_translator("fr", "de")
+
+
+def test_every_sentence_of_the_arabic_starters_has_english(client):
+    for _, title, body in starters.available("ar"):
+        lesson = client.post("/api/lessons", json={"text": body, "lang": "ar"}).json()["id"]
+        out = client.get(f"/api/lessons/{lesson}/translation").json()
+        tokens = client.get(f"/api/lessons/{lesson}").json()["tokens"]
+        assert set(out) == {str(t["sent_id"]) for t in tokens}, title
+
+
+def test_only_the_maintainers_account_reaches_claude(client, monkeypatch):
+    stub = StubTranslator()
+    StubTranslator.calls = 0
+    monkeypatch.setitem(translate._cache, ("ar", "en"), stub)
+    lesson = client.post("/api/lessons", json={"text": "مَرْحَبا يا عالَم.", "lang": "ar"})
+    assert client.get(f"/api/lessons/{lesson.json()['id']}/translation").status_code == 503
+    assert StubTranslator.calls == 0
+
+
+def test_your_own_arabic_text_is_translated_whole_and_kept(client, monkeypatch):
+    stub = StubTranslator()
+    StubTranslator.calls = 0
+    monkeypatch.setitem(translate._cache, ("ar", "en"), stub)
+    monkeypatch.setattr(lessons, "PAGE_TOKENS", 2)
+    with connect() as conn:
+        conn.execute("UPDATE user SET authelia_sub = 'maintainer'")
+    text = "مَرْحَبا يا عالَم. كيف الحال؟ أَنا هون."
+    lesson = client.post("/api/lessons", json={"text": text, "lang": "ar"}).json()["id"]
+    for page in range(3):
+        assert client.get(f"/api/lessons/{lesson}/translation?page={page}").json()
+    assert StubTranslator.calls == 1

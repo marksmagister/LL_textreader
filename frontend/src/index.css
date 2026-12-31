@@ -135,7 +135,7 @@ h1 { font-size: 1.55rem; font-weight: 500; }
 
 .text { white-space: pre-wrap; }
 .text .tok { scroll-margin-top: 5rem; }
-.text[dir='rtl'] { font-size: 1.6em; line-height: 2; }
+.text[dir='rtl'] { font-size: 3.5em; line-height: 1.9; }
 .para-gap { display: block; height: .5em; }
 
 /* With English showing, each sentence becomes its own block so the translation
@@ -143,6 +143,8 @@ h1 { font-size: 1.55rem; font-weight: 500; }
 .sentence { margin: 0 0 0.9rem; }
 .gloss-line { display: block; white-space: normal; font-size: 0.85rem;
               opacity: 0.55; font-style: italic; line-height: 1.5; }
+/* Under Arabic the English still starts on the side the sentence does. */
+.text[dir='rtl'] .gloss-line { text-align: right; font-size: 1rem; }
 .text:focus { outline: none; }  /* the cursor token is the focus indicator */
 
 /* ---------------------------------------------------------------- chrome */
