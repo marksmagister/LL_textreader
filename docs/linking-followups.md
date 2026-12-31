@@ -1,20 +1,8 @@
 # Course linking: where it stands
 
-28 December 2026. Parked until there is time to polish it. **Taken off `main`**
-with a revert, because Noah does not want it live yet; it was never deployed
-(the server was last on `f57a6df`, whose course import and word buttons stay).
-
-The work is on branch `claude/course-reader-sync` (tip `a53c0f5`). Do not delete
-it. Merging that branch again brings **nothing** back: Git counts its commits as
-already merged. To restore, revert the revert first:
-
-```sh
-git log --oneline --grep='take course linking off main'   # find the commit
-git revert <that commit>
-git merge origin/claude/course-reader-sync                # only newer commits
-```
-
-Decision number 0030 belongs to this work; don't reuse it.
+28 December 2026. Parked until there is time to polish it. On `main`, **not
+deployed** (the server was last on `f57a6df`). The next deploy by anyone
+brings the code along.
 
 ## Built
 
@@ -43,7 +31,7 @@ The course is never written to, and no schedule changes.
 - The answered-words pass added 82 words on that copy and undo restored it.
   Live numbers will differ.
 
-## Deploy, once restored
+## Deploy
 
 On the server, from the admin account. Check the reader user ID (1 on the
 25 December copy).
@@ -55,7 +43,7 @@ COURSE_WORDS_USER=1 /opt/ll-textreader/scripts/update-course-words.sh
 
 The second command prints how many words it added and a batch ID.
 
-## Undo a live run
+## Undo
 
 Remove the added words (only those not edited since):
 

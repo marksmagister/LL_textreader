@@ -27,7 +27,7 @@ Working and verified against real text, in the browser:
 - Palestinian Arabic: seven beginner texts, right to left, from a word list with
   no model (`decisions/0028`). The optional course import adds meanings for pasted
   forms and a word button for existing recordings, live since 25 December 2026
-  (see `decisions/0029`). Course linking is built but taken off `main`; see
+  (see `decisions/0029`). Course linking is on `main` but not deployed; see
   `linking-followups.md`.
 - French pipeline: spaCy `fr_core_news_md`, POS-tagged lemmas, run at import
 - Russian and Italian pipelines, measured before they were trusted (`decisions/0021`)

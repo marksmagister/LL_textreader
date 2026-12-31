@@ -184,3 +184,10 @@ export type Clip = { sent_id: number; page: number; text: string; available: boo
 export const storyAudio = (id: number) => call<Clip[]>(`/api/lessons/${id}/audio`)
 export const storyTiming = (id: number, sentence: number) =>
   call<unknown>(`/api/lessons/${id}/audio/${sentence}/timing`)
+
+const suggestions = '/api/terms/suggestions'
+export const courseSuggestions = () => call<string[] | null>(suggestions)
+export const recordTap = (id: number, idx: number) =>
+  call<void>(suggestions + '?lesson_id=' + id + '&idx=' + idx, { method: 'POST' })
+export const dismissSuggestion = (word: string) =>
+  call<void>(suggestions + '?word=' + encodeURIComponent(word), { method: 'DELETE' })
