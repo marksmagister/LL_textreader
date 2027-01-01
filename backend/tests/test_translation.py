@@ -112,3 +112,48 @@ def test_your_own_arabic_text_is_translated_whole_and_kept(client, monkeypatch):
     for page in range(3):
         assert client.get(f"/api/lessons/{lesson}/translation?page={page}").json()
     assert StubTranslator.calls == 1
+
+
+class StubExplainer:
+    name = "stub"
+
+    def __init__(self):
+        self.asked = []
+
+    def explain(self, sentence, words):
+        self.asked.append((sentence, words))
+        return [(f"meaning of {w}", "say") for w in words]
+
+
+def arabic_lesson(client, monkeypatch, maintainer=True):
+    stub = StubExplainer()
+    monkeypatch.setitem(translate._cache, ("ar", "en"), stub)
+    lesson = client.post(
+        "/api/lessons", json={"text": "رحت عالسوق. رجعت عالبيت.", "lang": "ar"}
+    ).json()["id"]
+    if maintainer:
+        with connect() as conn:
+            conn.execute("UPDATE user SET authelia_sub = 'me' WHERE name = 'alice'")
+    return lesson, stub
+
+
+def test_a_tapped_word_explains_its_sentence_once(client, monkeypatch):
+    lesson, stub = arabic_lesson(client, monkeypatch)
+    first = client.get(f"/api/lessons/{lesson}/word?idx=1").json()
+    assert first == {"meaning": "meaning of عالسوق", "say": "say"}
+    # the rest of that sentence came with it
+    assert client.get(f"/api/lessons/{lesson}/word?idx=0").json()["meaning"] == "meaning of رحت"
+    assert len(stub.asked) == 1
+    assert stub.asked[0][0] == "رحت عالسوق."
+
+
+def test_only_the_maintainer_has_words_explained(client, monkeypatch):
+    lesson, stub = arabic_lesson(client, monkeypatch, maintainer=False)
+    assert client.get(f"/api/lessons/{lesson}/word?idx=0").json() is None
+    assert stub.asked == []
+
+
+def test_another_reader_cannot_ask_about_your_words(client, other, monkeypatch):
+    lesson, stub = arabic_lesson(client, monkeypatch)
+    assert other.get(f"/api/lessons/{lesson}/word?idx=0").status_code == 404
+    assert stub.asked == []

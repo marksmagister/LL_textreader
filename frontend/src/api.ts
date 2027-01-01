@@ -184,3 +184,7 @@ export type Clip = { sent_id: number; page: number; text: string; available: boo
 export const storyAudio = (id: number) => call<Clip[]>(`/api/lessons/${id}/audio`)
 export const storyTiming = (id: number, sentence: number) =>
   call<unknown>(`/api/lessons/${id}/audio/${sentence}/timing`)
+
+/** What an Arabic word means in its sentence; null when there is nothing to show. */
+export const wordMeaning = (id: number, idx: number) =>
+  call<{ meaning: string; say: string } | null>(`/api/lessons/${id}/word?idx=${idx}`)

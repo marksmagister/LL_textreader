@@ -516,3 +516,8 @@ button:not(.name, .link), a.button, label.button, .lang-select { white-space: no
 /* Filled, not outlined: the outline already means the keyboard cursor. */
 .tok[data-speaking] { background: var(--fg); color: var(--bg); }
 .tok[data-playing] { box-shadow: 0 .18em 0 var(--fg); }
+
+/* The word explained in place of a dictionary entry, and the buttons under a page. */
+.panel .meaning { margin-block: .3rem; }
+.page-end { justify-content: center; margin: 2rem 0 1rem; padding-top: 1rem;
+  border-top: 1px solid var(--line); }

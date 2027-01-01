@@ -34,6 +34,7 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `POST` | `/api/lessons/{id}/finish` | turn a page: record met forms, raise levels, save position, optionally clear the blue |
 | `POST` | `/api/lessons/undo/{undo_id}` | put back what a bulk action changed |
 | `GET` | `/api/lessons/{id}/translation` | English per sentence for a page; translates and caches on first ask; Arabic is looked up, else sent to Claude for the whole text (`0031`) |
+| `GET` | `/api/lessons/{id}/word?idx=` | meaning and pronunciation of one Arabic word in its sentence, from Claude, maintainer only; `null` if there is nothing (`0032`) |
 | `PUT` | `/api/terms` | set one word's status — where clicking a blue word lands |
 | `PUT` | `/api/terms/override` | detach a surface form from the lemma the pipeline gave it |
 | `DELETE` | `/api/terms/override` | undo that; the pipeline's answer applies again |
@@ -62,7 +63,7 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
   Google is off on the box (`decisions/0026`). **The shared password is gone.** There is no basic auth and
   no `LL_TEXTREADER_PASSWORD`.
 - **Expensive actions are rate-limited per account, per hour** — import, URL fetch,
-  translation, reports, term updates, page turns — and an account holds at most 500
+  translation, word meanings, reports, term updates, page turns — and an account holds at most 500
   lessons. `limits.py` has the numbers and the reasoning. Over the line is a 429.
 - **The starter routes are declared before `/{lesson_id}`.** Routes match in
   declaration order and "starters" is not an integer, so the other way round

@@ -138,6 +138,7 @@ const en = {
   'reader.wrongWord': 'wrong word?',
   'reader.undoOverride': 'undo override',
   'reader.noEntry': 'no dictionary entry',
+  'reader.looking': 'looking it up…',
   'reader.fixPlaceholder': (surface: string) =>
     `correct lemma for "${surface}" — blank to detach it`,
   'reader.save': 'save',
@@ -368,6 +369,7 @@ const de: Strings = {
   'reader.wrongWord': 'falsches Wort?',
   'reader.undoOverride': 'Korrektur zurücknehmen',
   'reader.noEntry': 'kein Wörterbucheintrag',
+  'reader.looking': 'wird nachgeschlagen…',
   'reader.fixPlaceholder': (surface) =>
     `richtiges Grundwort für „${surface}“ — leer lassen, um es zu lösen`,
   'reader.save': 'speichern',

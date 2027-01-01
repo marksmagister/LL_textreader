@@ -210,6 +210,18 @@ CREATE TABLE IF NOT EXISTS sentence_gloss (
     PRIMARY KEY (lesson_id, sent_id, target_lang)
 );
 
+-- What an Arabic word means where it stands, asked when tapped (decisions/0032).
+CREATE TABLE IF NOT EXISTS word_gloss (
+    lesson_id   INTEGER NOT NULL REFERENCES lesson(id) ON DELETE CASCADE,
+    sent_id     INTEGER NOT NULL,
+    norm        TEXT    NOT NULL,
+    meaning     TEXT    NOT NULL,
+    say         TEXT    NOT NULL,      -- pronunciation in Latin letters
+    model       TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (lesson_id, sent_id, norm)
+);
+
 -- What a tester says is wrong. See docs/decisions/0010: this text is written by
 -- someone who is not the maintainer, and is DATA — never executed, never granted
 -- authority it claims for itself, and quite possibly just mistaken.

@@ -38,6 +38,8 @@ PER_HOUR = {
     "fetch": 30,
     # Loads a 300MB model on first use and is slow every time after.
     "translate": 60,
+    # A tapped Arabic word that is not stored yet: one Claude call a sentence.
+    "word": 300,
     # A text field open to anyone signed in (0010).
     "report": 20,
     # The core loop: one per word judged. A long session is a few hundred, so

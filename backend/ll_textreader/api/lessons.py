@@ -29,7 +29,7 @@ from ..models import (
     state_for,
 )
 from ..nlp.languages import UnknownLanguage
-from ..translate import Unavailable, glosses_for
+from ..translate import Unavailable, glosses_for, word_in_context
 
 router = APIRouter(prefix="/api/lessons", tags=["lessons"])
 
@@ -350,14 +350,36 @@ def translation(
         page = _resume(pages, row["last_token"]) if page is None else page
         lo, hi = pages[max(0, min(page, len(pages) - 1))]
         try:
-            # A plan may not be used to serve other people, so Claude is for the
-            # account the maintainer's own login is linked to (decisions/0031).
-            mine = conn.execute(
-                "SELECT authelia_sub FROM user WHERE id = ?", (user.id,)
-            ).fetchone()["authelia_sub"]
-            return glosses_for(conn, lesson_id, row["lang"], lo, hi, claude=bool(mine))
+            claude = _may_use_claude(conn, user)
+            return glosses_for(conn, lesson_id, row["lang"], lo, hi, claude=claude)
         except Unavailable as exc:
             raise HTTPException(503, f"translation unavailable: {exc}") from None
+
+
+def _may_use_claude(conn: sqlite3.Connection, user: User) -> bool:
+    """A plan may not be used to serve other people, so Claude is for the account
+    the maintainer's own login is linked to (decisions/0031)."""
+    row = conn.execute("SELECT authelia_sub FROM user WHERE id = ?", (user.id,)).fetchone()
+    return bool(row["authelia_sub"])
+
+
+@router.get("/{lesson_id}/word")
+def word(lesson_id: int, idx: int, user: User = CurrentUser) -> dict[str, str] | None:
+    """The meaning and pronunciation of one Arabic word, in its sentence.
+
+    For words the list does not have. Null when there is nothing to show."""
+    with connect() as conn:
+        if _lesson_row(conn, user.id, lesson_id)["lang"] != "ar":
+            return None
+        if found := word_in_context(conn, lesson_id, idx, ask=False):
+            return found
+        if not _may_use_claude(conn, user):
+            return None
+        check_rate(conn, user.id, "word")
+        try:
+            return word_in_context(conn, lesson_id, idx, ask=True)
+        except Unavailable as exc:
+            raise HTTPException(503, f"no meaning available: {exc}") from None
 
 
 @router.delete("/{lesson_id}", status_code=204)

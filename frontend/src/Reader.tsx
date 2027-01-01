@@ -8,6 +8,7 @@ import {
   setOverride,
   setTerm,
   translation,
+  wordMeaning,
 } from './api'
 import { t, uiLocale } from './i18n'
 import { describe, grammarLocale } from './morph'
@@ -81,7 +82,10 @@ export default function Reader({
 }) {
   const [lesson, setLesson] = useState<LessonDetail | null>(null)
   const [cursor, setCursor] = useState(-1)
-  const [glosses, setGlosses] = useState<Gloss[]>([])
+  // null while the dictionary has not answered yet
+  const [glosses, setGlosses] = useState<Gloss[] | null>(null)
+  // An Arabic word the list lacks, explained in its sentence. '' = looking.
+  const [meaning, setMeaning] = useState<{ meaning: string; say: string } | '' | null>(null)
   const [note, setNote] = useState('')
   const [english, setEnglish] = useState<Record<string, string> | null>(null)
   const [active, setActive] = useState<number | null>(null)
@@ -146,7 +150,9 @@ export default function Reader({
   // Fetch the definition when the cursor lands on a word. The panel appears, but
   // focus stays in the text until you ask for it with Enter.
   useEffect(() => {
-    if (!token?.lemma) return setGlosses([])
+    setGlosses(null)
+    setMeaning(null)
+    if (!token?.lemma) return
     // The note you already wrote, not an empty box. It was being cleared here,
     // so a saved note was invisible the next time you opened the word and the
     // feature looked like it did nothing.
@@ -154,11 +160,20 @@ export default function Reader({
     setFixing(false)
     setFix('')
     let live = true
-    define(lang, token.lemma, token.pos).then((g) => live && setGlosses(g))
+    define(lang, token.lemma, token.pos).then((g) => {
+      if (!live) return
+      setGlosses(g)
+      if (g.length || lang !== 'ar') return
+      setMeaning('')
+      wordMeaning(id, token.idx).then(
+        (found) => live && setMeaning(found),
+        () => live && setMeaning(null),
+      )
+    })
     return () => {
       live = false
     }
-  }, [lang, token?.lemma, token?.pos])
+  }, [id, lang, token?.idx, token?.lemma, token?.pos])
 
   useEffect(() => setSentenceEnglish(''), [lesson?.page, token?.sent_id])
 
@@ -485,13 +500,26 @@ export default function Reader({
           : render(lesson, cursor, word, word === null ? active : null)}
       </div>
       {englishError && <p className="busy">{englishError}</p>}
+      {/* Again at the end of the page, where you are when you have read it. */}
+      <p className="bar page-end">
+        <button disabled={lesson.page === 0} onClick={() => load(lesson.page - 1)}>
+          {t('reader.back')}
+        </button>
+        <button title={t('reader.markPageTitle')} onClick={() => turn(true, true)}>
+          {t('reader.markPage')}
+        </button>
+        <button title={t('reader.nextTitle')} onClick={() => turn(false)}>
+          {last ? t('reader.finish') : t('reader.next')}
+        </button>
+      </p>
 
       {token?.lemma && (
         <aside className="panel">
           <p>
             <strong>{token.surface}</strong>
             {token.lemma !== token.surface.toLowerCase() && <em> → {token.lemma}</em>}
-            <span className="pos"> {token.pos}</span>
+            {/* X means "not analysed", which says nothing to a reader */}
+            {token.pos !== 'X' && <span className="pos"> {token.pos}</span>}
             {lang === "ar" && <WordAudio key={token.surface} surface={token.surface} />}
             {/* why this form differs from the lemma, not just that it belongs to it */}
             {grammar && <span className="morph">{grammar}</span>}
@@ -527,14 +555,25 @@ export default function Reader({
 
           {sentenceEnglish && <p lang="en">{sentenceEnglish}</p>}
 
-          <ol className="glosses">
-            {glosses.length === 0 && <li className="muted">{t('reader.noEntry')}</li>}
-            {glosses.map((g, i) => (
-              <li key={i}>
-                <span className="pos">{g.pos}</span> {g.gloss}
-              </li>
-            ))}
-          </ol>
+          {meaning ? (
+            <p className="meaning" lang="en">
+              <strong>{meaning.meaning}</strong> <span className="muted">{meaning.say}</span>
+            </p>
+          ) : (
+            glosses && (
+              <ol className="glosses">
+                {meaning === '' && <li className="muted">{t('reader.looking')}</li>}
+                {meaning === null && glosses.length === 0 && (
+                  <li className="muted">{t('reader.noEntry')}</li>
+                )}
+                {glosses.map((g, i) => (
+                  <li key={i}>
+                    <span className="pos">{g.pos}</span> {g.gloss}
+                  </li>
+                ))}
+              </ol>
+            )
+          )}
 
           {fixing && (
             <p>
