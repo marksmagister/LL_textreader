@@ -50,7 +50,8 @@ Working and verified against real text, in the browser:
   maintainer only (0031; needs setup on the box; not merged or deployed);
   Arabic reading text is 3.5em (Noah, 31 December: 2-3x bigger)
 - a tapped Arabic word the list lacks gets its meaning and pronunciation from
-  Claude (0032), and page buttons repeat under the text (1 January 2027; on a
+  Claude (0032), "and"/"the" forms join their word (0033, needs reprocessing),
+  and page buttons repeat under the text (1 January 2027; on a
   branch, not merged or deployed; tried with a stand-in for Claude only)
 - a legend page explaining the colours and keys
 - lexicon export: Anki TSV, CSV, JSON — all, one bucket, or a ticked selection

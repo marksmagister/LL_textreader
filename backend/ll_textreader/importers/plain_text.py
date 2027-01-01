@@ -118,6 +118,7 @@ def reprocess(conn: sqlite3.Connection, lesson_id: int, force: bool = False) -> 
     }
 
     tokens = adapter.analyse(row["body"])
+    _carry_over(conn, lesson_id, row["lang"], tokens)
     conn.execute("DELETE FROM token WHERE lesson_id = ?", (lesson_id,))
     _insert_tokens(conn, lesson_id, tokens)
     conn.execute("UPDATE lesson SET pipeline_id = ? WHERE id = ?", (adapter.pipeline_id, lesson_id))
@@ -135,6 +136,41 @@ def reprocess(conn: sqlite3.Connection, lesson_id: int, force: bool = False) -> 
             (idx, lesson_id, user_id),
         )
     return True
+
+
+def _carry_over(
+    conn: sqlite3.Connection, lesson_id: int, lang: str, tokens: list[AnalysedToken]
+) -> None:
+    """Keep what you marked when a word that stood alone joins a dictionary word.
+
+    A mark on the surface form is copied to its new word, unless that word already
+    has one. The old row stays, so going back to the old pipeline loses nothing.
+    """
+    alone = {
+        r["norm"]
+        for r in conn.execute(
+            "SELECT norm FROM token WHERE lesson_id = ? AND pos = 'X' AND lemma = norm",
+            (lesson_id,),
+        )
+    }
+    moved = {(t.norm, t.lemma, t.pos) for t in tokens if t.norm in alone and t.pos != "X"}
+    user_id = conn.execute("SELECT user_id FROM lesson WHERE id = ?", (lesson_id,)).fetchone()[0]
+    for norm, lemma, pos in sorted(moved):
+        old = (user_id, lang, norm)
+        conn.execute(
+            "INSERT OR IGNORE INTO lemma_status"
+            " (user_id, lang, lemma, pos, status, note, context, created_at, updated_at)"
+            " SELECT user_id, lang, ?, ?, status, note, context, created_at, updated_at"
+            " FROM lemma_status"
+            " WHERE user_id = ? AND lang = ? AND lemma = ? AND pos = 'X' AND status > 0",
+            (lemma, pos, *old),
+        )
+        conn.execute(
+            'INSERT OR IGNORE INTO form_seen (user_id, lang, lemma, pos, surface, "count",'
+            ' first_seen) SELECT user_id, lang, ?, ?, surface, "count", first_seen FROM form_seen'
+            " WHERE user_id = ? AND lang = ? AND lemma = ? AND pos = 'X'",
+            (lemma, pos, *old),
+        )
 
 
 def stale(conn: sqlite3.Connection) -> list[int]:
