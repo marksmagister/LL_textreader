@@ -1,20 +1,7 @@
 # Course linking: where it stands
 
-28 December 2026. Parked until there is time to polish it. **Taken off `main`**
-with a revert, because Noah does not want it live yet; it was never deployed
-(the server was last on `f57a6df`, whose course import and word buttons stay).
-
-The work is on branch `claude/course-reader-sync` (tip `a53c0f5`). Do not delete
-it. Merging that branch again brings **nothing** back: Git counts its commits as
-already merged. To restore, revert the revert first:
-
-```sh
-git log --oneline --grep='take course linking off main'   # find the commit
-git revert <that commit>
-git merge origin/claude/course-reader-sync                # only newer commits
-```
-
-Decision number 0030 belongs to this work; don't reuse it.
+Restored by hand on this branch after the revert of 36cf8b6 conflicted.
+Keep this work local and undeployed. Decision 0030 covers course linking.
 
 ## Built
 
@@ -30,9 +17,12 @@ The course is never written to, and no schedule changes.
 
 ## Rough edges
 
-- Suggestions are listed as written, so "and the telescope" keeps its "and
-  the". Names can appear too.
-- Taps count only for clicks and touches, not keyboard movement.
+- Clicks, taps and explicit keyboard navigation collect suggestions. Known
+  proper nouns are skipped. Unrecognised names can still appear.
+- Suggestions use the dictionary lemma when available. For unknown words
+  the reader removes one article (including common attached prefixes)
+  when at least three letters remain. This can misread ambiguous spellings.
+  A lone و stays. Existing saved suggestions are unchanged.
 - The export is a plain text file; adding the words to the course is manual.
 
 ## Not tested

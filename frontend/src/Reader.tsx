@@ -5,6 +5,7 @@ import {
   finishPage,
   pronunciation,
   readLesson,
+  recordTap,
   setOverride,
   setTerm,
   translation,
@@ -228,11 +229,16 @@ export default function Reader({
   const toText = () => text.current?.focus({ preventScroll: true })
 
   /** Tab's whole job: never hunt for blue words. Wraps around the page. */
-  const seek = (dir: 1 | -1) => setCursor(nextAsking(lesson.tokens, cursor, dir))
+  const selectWord = (i: number) => {
+    const target = lesson.tokens[i]
+    if (lang === 'ar' && target?.lemma) void recordTap(id, target.idx).catch(console.error)
+    setCursor(i)
+  }
+  const seek = (dir: 1 | -1) => selectWord(nextAsking(lesson.tokens, cursor, dir))
 
   const seekSentence = (dir: 1 | -1) => {
     const found = nextSentence(lesson.tokens, cursor, dir)
-    if (found >= 0) setCursor(found)
+    if (found >= 0) selectWord(found)
   }
 
   /** The sentence the word sits in, so the lexicon remembers where you met it.
@@ -458,7 +464,7 @@ export default function Reader({
           const el = (e.target as HTMLElement).closest('[data-i]')
           if (!el) return
           const i = Number(el.getAttribute('data-i'))
-          setCursor(i)
+          selectWord(i)
           // Only words you have not judged: clicking a word you already know
           // should not quietly demote it back to learning.
           if (markOnClick && lesson.tokens[i]?.state === 'new') rate(1, i)

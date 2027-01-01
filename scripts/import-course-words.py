@@ -1,14 +1,16 @@
 """Install the private Arabic course into the reader's data directory."""
 
+import argparse
 import json
 import re
 import shutil
-import sys
+import uuid
 from collections import defaultdict
 from pathlib import Path
 
 from ll_textreader.config import settings
-from ll_textreader.db import connect
+from ll_textreader.counts import refresh_for_words
+from ll_textreader.db import connect, init_db
 from ll_textreader.importers.plain_text import reprocess
 from ll_textreader.nlp.languages import ar
 
@@ -43,7 +45,7 @@ POS = {
 }
 
 
-def build(course):
+def catalogue(course):
     words = {w["id"]: w for w in json.loads((course / "words.json").read_text())["words"]}
     sentences = json.loads((course / "sentences.json").read_text())["sentences"]
     hand = {ar.bare(f): (lemma, p) for f, lemma, p, _ in ar.hand_rows()}
@@ -51,9 +53,6 @@ def build(course):
     direct = defaultdict(set)
     candidates = defaultdict(set)
     keys = {}
-    audio = settings.data_dir / "ar-audio"
-    audio.mkdir(parents=True, exist_ok=True)
-    copied = set()
     for id_, w in words.items():
         halves = re.split(r"\s*–\s*", w["ar"])
         if not all(ar.bare(h).isalpha() for h in halves):
@@ -76,13 +75,6 @@ def build(course):
             print("unknown POS", id_)
         if not re.fullmatch(r"[\w-]+", id_):
             raise ValueError(id_)
-        src = course / "audio" / "words" / f"{id_}.mp3"
-        if src.is_file() and src.stat().st_size:
-            shutil.copyfile(src, audio / src.name)
-            copied.add(id_)
-        else:
-            print("missing clip", id_)
-
     for id_, (_, pos) in keys.items():
         parent = words[id_].get("formOf")
         if (
@@ -103,6 +95,22 @@ def build(course):
                 print("skip token", t["w"], t["ar"])
     for f, (lemma, _) in hand.items():
         candidates[f].update(direct.get(ar.bare(lemma), ()))
+
+    return words, sentences, keys, direct, candidates, hand
+
+
+def build(course):
+    words, _, keys, direct, candidates, hand = catalogue(course)
+    audio = settings.data_dir / "ar-audio"
+    audio.mkdir(parents=True, exist_ok=True)
+    copied = set()
+    for id_ in keys:
+        src = course / "audio" / "words" / f"{id_}.mp3"
+        if src.is_file() and src.stat().st_size:
+            shutil.copyfile(src, audio / src.name)
+            copied.add(id_)
+        else:
+            print("missing clip", id_)
 
     rows, clips = [], {}
     listed = set()
@@ -132,11 +140,13 @@ def build(course):
         f"{len(set(c[0] for c in clips.values()))} playable"
     )
     print("no unique form:", *sorted(keys.keys() - listed))
-    return dict(rows=rows, clips=clips)
+    forms = {f for f, ids in candidates.items() if ids}
+    forms.update(ar.bare(lemma) for lemma, _ in keys.values())
+    return dict(rows=rows, clips=clips, forms=sorted(forms))
 
 
-if __name__ == "__main__":
-    data = build(Path(sys.argv[1]))
+def install(course):
+    data = build(course)
     path = settings.data_dir / "ar-course.json"
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False))
@@ -146,3 +156,109 @@ if __name__ == "__main__":
         for row in conn.execute("SELECT id FROM lesson WHERE lang='ar'").fetchall():
             if reprocess(conn, row["id"]):
                 print("reprocessed lesson", row["id"])
+
+
+def answered(course, events):
+    _, sentences, keys, *_ = catalogue(course)
+    items = {s["id"]: {t.get("w") for t in s["tokens"]} for s in sentences}
+    # vocab.js activeEvents: only the winning terminal regrade of each chain.
+    grades = [e for e in events if e["type"] == "sentence"]
+    parents = {e["uid"]: e["replaces"] for e in grades if e.get("replaces")}
+    replaced = set(parents.values())
+    winners = {}
+    for i, e in enumerate(grades):
+        if e.get("uid") in replaced:
+            continue
+        root = e.get("uid", i)
+        seen = set()
+        while root in parents and root not in seen:
+            seen.add(root)
+            root = parents[root]
+        rank = (e.get("t", 0), e.get("uid", ""))
+        if root not in winners or rank > winners[root][0]:
+            winners[root] = rank, e
+
+    ids = set()
+    for _, e in winners.values():
+        item = e.get("item", "")
+        # Logged words exclude skipped items. Resolve old item-only records.
+        words = (
+            set(e["words"])
+            if "words" in e
+            else ({item[2:]} if item.startswith("w:") else items.get(item, set()))
+        )
+        if e.get("target"):
+            words &= {e["target"], *e.get("missed", []), *e.get("hard", [])}
+        ids.update(words)
+    return {keys[w] for w in ids if w in keys}
+
+
+def sync(conn, user, words, undo=None, dry_run=False):
+    conn.execute("BEGIN" if dry_run else "BEGIN IMMEDIATE")
+    if not conn.execute("SELECT 1 FROM user WHERE id=?", (user,)).fetchone():
+        raise ValueError("No such reader user")
+    batch = undo or uuid.uuid4().hex
+    changed = []
+    if undo:
+        changed = [
+            tuple(r)
+            for r in conn.execute(
+                "SELECT lemma,pos FROM course_seed WHERE user_id=? AND batch=?", (user, batch)
+            )
+        ]
+        if dry_run:
+            return batch, len(changed)
+        conn.executemany(
+            "DELETE FROM lemma_status WHERE user_id=? AND lang='ar' AND lemma=? AND pos=?",
+            [(user, *key) for key in changed],
+        )
+    else:
+        if dry_run:
+            existing = {
+                tuple(r)
+                for r in conn.execute(
+                    "SELECT lemma,pos FROM lemma_status WHERE user_id=? AND lang='ar'", (user,)
+                )
+            }
+            return batch, len(words - existing)
+        for key in sorted(words):
+            if conn.execute(
+                "INSERT INTO lemma_status(user_id,lang,lemma,pos,status) "
+                "VALUES (?,'ar',?,?,1) ON CONFLICT DO NOTHING",
+                (user, *key),
+            ).rowcount:
+                conn.execute("INSERT INTO course_seed VALUES (?,'ar',?,?,?)", (user, *key, batch))
+                changed.append(key)
+    refresh_for_words(conn, user, "ar", changed)
+    return batch, len(changed)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("course", type=Path, nargs="?")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--events", type=Path)
+    mode.add_argument("--undo", metavar="BATCH")
+    parser.add_argument("--user", type=int)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    if not args.undo and not args.course:
+        parser.error("course directory required")
+    if args.events or args.undo:
+        if args.user is None:
+            parser.error("--user ID required")
+        words = set()
+        if args.events:
+            with args.events.open() as log:
+                words = answered(args.course, (json.loads(line) for line in log if line.strip()))
+        if not args.dry_run:
+            init_db()
+        with connect() as conn:
+            batch, count = sync(conn, args.user, words, args.undo, args.dry_run)
+        print("Dry run" if args.dry_run else "Applied", "remove" if args.undo else "add", count)
+        if count and not args.dry_run and not args.undo:
+            print("Undo with --user", args.user, "--undo", batch)
+    elif args.dry_run or args.user is not None:
+        parser.error("supply --events or --undo")
+    else:
+        install(args.course)

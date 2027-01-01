@@ -26,7 +26,7 @@ schema, so a new endpoint is guarded unless it is deliberately added to the exem
 | `GET` | `/api/lessons/starters` | the texts a language starts with, and whether you have them |
 | `POST` | `/api/lessons/starters` | put the ones you don't have in the library |
 | `GET` | `/api/lessons/{id}` | one page, resuming where you stopped unless `?page=` says otherwise |
-| `GET` | `/api/lessons/{id}/audio` | Owner's Arabic story in order, one row per sentence with `sent_id`, zero-based `page`, `text`, data-relative `file` and `available`. See [adding recordings](decisions/0030-story-audio.md). |
+| `GET` | `/api/lessons/{id}/audio` | Owner's Arabic story in order, one row per sentence with `sent_id`, zero-based `page`, `text`, data-relative `file` and `available`. See [adding recordings](decisions/0031-story-audio.md). |
 | `GET` | `/api/lessons/{id}/audio/{sent_id}` | Owner only, current MP3 with range support. All story audio routes return 404 for other readers or non-Arabic lessons. Missing clips also return 404. |
 | `GET` | `/api/lessons/{id}/audio/{sent_id}/timing` | Owner only. Raw ElevenLabs alignment JSON for the current text, or 404 if absent. The reader validates the arrays before highlighting words. |
 | `DELETE` | `/api/lessons/{id}` | delete a lesson and its tokens |
